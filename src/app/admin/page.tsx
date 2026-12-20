@@ -25,6 +25,9 @@ import {
   OrderDto,
   UserDto,
   FeedbackDto,
+  ProductAvailability,
+  AVAILABILITY_LABELS,
+  productAvailability,
 } from '@/lib/api';
 import ProductImageManager, { StagedImage } from '@/components/admin/ProductImageManager';
 import ProductSpecificationManager, { SpecificationItem } from '@/components/admin/ProductSpecificationManager';
@@ -112,6 +115,7 @@ export default function AdminPage() {
     discountPrice: 0,
     sku: '',
     stock: 0,
+    availability: 'InStock' as ProductAvailability,
     categoryId: 0,
     brandId: 0,
     isFeatured: false,
@@ -565,6 +569,7 @@ export default function AdminPage() {
       discountPrice: 0,
       sku: '',
       stock: 0,
+      availability: 'InStock',
       categoryId: (
         flatCategories.find(category => category.isActive && !category.subCategories?.length) ??
         flatCategories.find(category => category.isActive)
@@ -666,6 +671,7 @@ export default function AdminPage() {
         discountPrice: p.discountPrice ?? 0,
         sku: p.sku ?? '',
         stock: p.stock,
+        availability: p.availability ?? 'InStock',
         categoryId: p.categoryId,
         brandId: p.brandId,
         isFeatured: p.isFeatured,
@@ -707,6 +713,7 @@ export default function AdminPage() {
           discountPrice: productForm.discountPrice > 0 ? Number(productForm.discountPrice) : null,
           sku: productForm.sku,
           stock: Number(productForm.stock),
+          availability: productForm.availability,
           categoryId: Number(productForm.categoryId),
           brandId: Number(productForm.brandId),
           isFeatured: productForm.isFeatured,
@@ -1177,6 +1184,7 @@ export default function AdminPage() {
         discountPrice: source.discountPrice && source.discountPrice > 0 ? Number(source.discountPrice) : null,
         sku: source.sku ? `${source.sku}-COPY` : `COPY-${Date.now()}`,
         stock: Number(source.stock),
+        availability: source.availability ?? 'InStock',
         categoryId: Number(source.categoryId),
         brandId: Number(source.brandId),
         isFeatured: source.isFeatured,
@@ -1287,7 +1295,21 @@ export default function AdminPage() {
                   <Field label="SKU"><Input value={productForm.sku} onChange={e => setProductForm(p => ({ ...p, sku: e.target.value }))} /></Field>
                   <Field label="Price"><Input type="number" min="0" step="0.01" value={productForm.price} onChange={e => setProductForm(p => ({ ...p, price: Number(e.target.value) }))} required /></Field>
                   <Field label="Discount Price"><Input type="number" min="0" step="0.01" value={productForm.discountPrice} onChange={e => setProductForm(p => ({ ...p, discountPrice: Number(e.target.value) }))} /></Field>
-                  <Field label="Stock"><Input type="number" min="0" value={productForm.stock} onChange={e => setProductForm(p => ({ ...p, stock: Number(e.target.value) }))} required /></Field>
+                  <Field label="Stock"><Input type="number" min="0" value={productForm.stock} onChange={e => {
+                    const stock = Number(e.target.value);
+                    // Typing 0 suggests Out of stock; the admin can still pick another status below.
+                    setProductForm(p => ({ ...p, stock, availability: stock <= 0 && p.stock > 0 ? 'OutOfStock' : p.availability }));
+                  }} required /></Field>
+                  <Field label="Availability">
+                    <Select
+                      value={productForm.availability}
+                      onChange={e => setProductForm(p => ({ ...p, availability: e.target.value as ProductAvailability }))}
+                    >
+                      {(Object.keys(AVAILABILITY_LABELS) as ProductAvailability[]).map(key => (
+                        <option key={key} value={key}>{AVAILABILITY_LABELS[key]}</option>
+                      ))}
+                    </Select>
+                  </Field>
                   <Field label="Type">
                     <Select
                       value={selectedProductTypeId}
@@ -1396,12 +1418,12 @@ export default function AdminPage() {
                 </div>
                 <TableWrap>
                   <Table>
-                    <thead><tr><TH>Image</TH><TH>ID</TH><TH>Name</TH><TH>Category</TH><TH>Brand</TH><TH>Price</TH><TH>Stock</TH><TH>Actions</TH></tr></thead>
+                    <thead><tr><TH>Image</TH><TH>ID</TH><TH>Name</TH><TH>Category</TH><TH>Brand</TH><TH>Price</TH><TH>Stock</TH><TH>Availability</TH><TH>Actions</TH></tr></thead>
                     <tbody>
                       {productTableLoading ? (
                         <SkeletonRows cols={8} />
                       ) : productTable.items.length === 0 ? (
-                        <tr><TD colSpan={8}>No products found.</TD></tr>
+                        <tr><TD colSpan={9}>No products found.</TD></tr>
                       ) : productTable.items.map(p => (
                         <tr key={p.id}>
                           <TD>
@@ -1414,6 +1436,10 @@ export default function AdminPage() {
                           </TD>
                           <TD>{p.id}</TD><TD>{p.name}</TD><TD>{p.categoryName}</TD><TD>{p.brandName}</TD>
                           <TD>{(p.discountPrice ?? p.price).toLocaleString()}</TD><TD>{p.stock}</TD>
+                          <TD>{(() => {
+                            const a = productAvailability(p);
+                            return <Badge variant={a === 'InStock' ? 'success' : a === 'OutOfStock' ? 'destructive' : 'warning'}>{AVAILABILITY_LABELS[a]}</Badge>;
+                          })()}</TD>
                           <TD>
                             <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
                               <span

@@ -205,6 +205,16 @@
   color: #ef4444;
 }
 
+/* TBA / Call for price / Upcoming */
+.notOrderableText {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+:global([data-theme='light']) .notOrderableText {
+  color: #b45309;
+}
+
 /* Info */
 .info {
   padding: 10px 12px 12px;

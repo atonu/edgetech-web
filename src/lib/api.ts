@@ -34,6 +34,21 @@ api.interceptors.response.use(
 );
 
 // Types
+export type ProductAvailability = 'InStock' | 'TBA' | 'CallForPrice' | 'Upcoming' | 'OutOfStock';
+
+export const AVAILABILITY_LABELS: Record<ProductAvailability, string> = {
+  InStock: 'In Stock',
+  TBA: 'TBA',
+  CallForPrice: 'Call for price',
+  Upcoming: 'Upcoming',
+  OutOfStock: 'Out of stock',
+};
+
+/** The admin-set status; falls back to stock when an older API sends no availability. */
+export function productAvailability(p: { stock: number; availability?: ProductAvailability }): ProductAvailability {
+  return p.availability ?? (p.stock > 0 ? 'InStock' : 'OutOfStock');
+}
+
 export interface ProductListDto {
   id: number;
   name: string;
@@ -42,6 +57,7 @@ export interface ProductListDto {
   discountPrice?: number;
   primaryImageUrl?: string;
   stock: number;
+  availability?: ProductAvailability;
   isFeatured: boolean;
   categoryName: string;
   categoryId?: number;

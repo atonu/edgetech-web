@@ -6,7 +6,7 @@ import { ShoppingCart, Star, Heart, Zap, Check, AlertOctagon, ArrowRight } from 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCartStore } from '@/store/useCartStore';
-import { ProductListDto } from '@/lib/api';
+import { ProductListDto, productAvailability, AVAILABILITY_LABELS } from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getImageUrl } from '@/lib/imageUrl';
 import { trackSelectItem } from '@/lib/gtm';
@@ -31,7 +31,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (product.stock === 0) return;
+    if (!canOrder) return;
     addItem(product, 1, 'product_card');
     toast.success(`${product.name} added to cart!`);
   };
@@ -39,7 +39,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
   const handleOrderNow = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (product.stock === 0) return;
+    if (!canOrder) return;
     addItem(product, 1, 'product_card_order_now');
     router.push('/checkout');
   };
@@ -49,7 +49,10 @@ export default function ProductCard({ product, index = 0 }: Props) {
     : null;
 
   const effectivePrice = product.discountPrice ?? product.price;
-  const isOutOfStock = product.stock === 0;
+  const availability = productAvailability(product);
+  const isOutOfStock = availability === 'OutOfStock';
+  // Only In Stock can be ordered online; TBA, Call for price and Upcoming show their label instead.
+  const canOrder = availability === 'InStock' && product.stock > 0;
 
   return (
     <motion.div
@@ -110,7 +113,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
               <button
                 className={`${styles.actionBtn} ${styles.addToCartBtn}`}
                 onClick={handleAddToCart}
-                disabled={isOutOfStock}
+                disabled={!canOrder}
               >
                 <ShoppingCart size={13} />
                 Add to Cart
@@ -118,7 +121,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
               <button
                 className={`${styles.actionBtn} ${styles.orderNowBtn}`}
                 onClick={handleOrderNow}
-                disabled={isOutOfStock}
+                disabled={!canOrder}
               >
                 Order Now
                 <ArrowRight size={13} />
@@ -161,12 +164,12 @@ export default function ProductCard({ product, index = 0 }: Props) {
               )}
             </div>
 
-            {/* Stock Availability */}
+            {/* Availability */}
             <div className={styles.stockStatus}>
-              {isOutOfStock ? (
-                <span className={styles.outOfStockText}>● Unavailable / Out of Stock</span>
+              {availability === 'InStock' ? (
+                <span className={styles.inStockText}><Check size={12} /> {AVAILABILITY_LABELS.InStock}</span>
               ) : (
-                <span className={styles.inStockText}><Check size={12} /> In Stock ({product.stock} available)</span>
+                <span className={isOutOfStock ? styles.outOfStockText : styles.notOrderableText}>● {AVAILABILITY_LABELS[availability]}</span>
               )}
             </div>
           </div>

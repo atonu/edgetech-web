@@ -203,6 +203,17 @@
   font-weight: 600;
 }
 
+/* TBA / Call for price / Upcoming */
+.notOrderable {
+  font-size: 0.85rem;
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+:global([data-theme='light']) .notOrderable {
+  color: #b45309;
+}
+
 .sku {
   font-size: 0.8rem;
   color: var(--color-text-subtle);

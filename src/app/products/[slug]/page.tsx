@@ -8,7 +8,7 @@ import { ShoppingCart, Heart, Star, ChevronRight, Minus, Plus, Zap, Shield, Truc
 import { motion } from 'framer-motion';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
-import { ProductDto, ProductListDto, ReviewDto, productsApi, reviewsApi } from '@/lib/api';
+import { ProductDto, ProductListDto, ReviewDto, productsApi, reviewsApi, productAvailability, AVAILABILITY_LABELS } from '@/lib/api';
 import ProductCard from '@/components/products/ProductCard';
 import ProductBannerSection from '@/components/products/ProductBannerSection';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -72,15 +72,18 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
     ? Math.round((1 - product.discountPrice / product.price) * 100)
     : null;
   const effectivePrice = product ? (product.discountPrice ?? product.price) : 0;
-  const isOutOfStock = product ? product.stock === 0 : false;
+  const availability = product ? productAvailability(product) : 'InStock';
+  const isOutOfStock = availability === 'OutOfStock';
+  // Only In Stock can be ordered online; TBA, Call for price and Upcoming show their label instead.
+  const canOrder = availability === 'InStock' && !!product && product.stock > 0;
   const mainImageUrl = product?.images[selectedImageIdx]?.imageUrl ?? product?.primaryImageUrl;
 
   const handleAddToCart = () => {
-    if (!product || isOutOfStock) return;
+    if (!product || !canOrder) return;
     const listDto: ProductListDto = {
       id: product.id, name: product.name, slug: product.slug,
       price: product.price, discountPrice: product.discountPrice,
-      primaryImageUrl: product.primaryImageUrl, stock: product.stock,
+      primaryImageUrl: product.primaryImageUrl, stock: product.stock, availability: product.availability,
       isFeatured: product.isFeatured, categoryName: product.categoryName,
       brandName: product.brandName,
     };
@@ -89,11 +92,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
   };
 
   const handleOrderNow = () => {
-    if (!product || isOutOfStock) return;
+    if (!product || !canOrder) return;
     const listDto: ProductListDto = {
       id: product.id, name: product.name, slug: product.slug,
       price: product.price, discountPrice: product.discountPrice,
-      primaryImageUrl: product.primaryImageUrl, stock: product.stock,
+      primaryImageUrl: product.primaryImageUrl, stock: product.stock, availability: product.availability,
       isFeatured: product.isFeatured, categoryName: product.categoryName,
       brandName: product.brandName,
     };
@@ -245,10 +248,10 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
 
             {/* Stock Availability */}
             <div className={styles.stockRow}>
-              {product.stock > 0 ? (
-                <span className={styles.inStock}><Check size={14} /> In Stock ({product.stock} units available)</span>
+              {availability === 'InStock' ? (
+                <span className={styles.inStock}><Check size={14} /> {AVAILABILITY_LABELS.InStock}</span>
               ) : (
-                <span className={styles.outOfStock}>● Out of Stock / Unavailable</span>
+                <span className={isOutOfStock ? styles.outOfStock : styles.notOrderable}>● {AVAILABILITY_LABELS[availability]}</span>
               )}
               {product.sku && <span className={styles.sku}>SKU: {product.sku}</span>}
             </div>
@@ -267,16 +270,16 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
             {/* Quantity + Add to Cart + Order Now */}
             <div className={styles.actions}>
               <div className={styles.quantityControl}>
-                <button onClick={() => setQuantity(q => Math.max(1, q - 1))} disabled={isOutOfStock}><Minus size={16} /></button>
+                <button onClick={() => setQuantity(q => Math.max(1, q - 1))} disabled={!canOrder}><Minus size={16} /></button>
                 <span>{quantity}</span>
-                <button onClick={() => setQuantity(q => Math.min(product.stock, q + 1))} disabled={isOutOfStock}><Plus size={16} /></button>
+                <button onClick={() => setQuantity(q => Math.min(product.stock, q + 1))} disabled={!canOrder}><Plus size={16} /></button>
               </div>
 
               <div className={styles.btnGroup}>
-                <button className={styles.addToCartBtn} onClick={handleAddToCart} disabled={isOutOfStock}>
+                <button className={styles.addToCartBtn} onClick={handleAddToCart} disabled={!canOrder}>
                   <ShoppingCart size={18} /> Add to Cart
                 </button>
-                <button className={styles.orderNowBtn} onClick={handleOrderNow} disabled={isOutOfStock}>
+                <button className={styles.orderNowBtn} onClick={handleOrderNow} disabled={!canOrder}>
                   Order Now <ArrowRight size={18} />
                 </button>
               </div>

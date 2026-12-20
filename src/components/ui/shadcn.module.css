@@ -178,6 +178,11 @@
   color: #ffa8a8;
 }
 
+/* The pale text above is for dark mode; light mode needs darker text to stay readable. */
+:global([data-theme='light']) .badgeSuccess { color: #15803d; }
+:global([data-theme='light']) .badgeWarning { color: #b45309; }
+:global([data-theme='light']) .badgeDestructive { color: #b91c1c; }
+
 .tabs {
   width: 100%;
 }
