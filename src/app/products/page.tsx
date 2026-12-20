@@ -44,7 +44,6 @@ function ProductsContent() {
   const selectedSubcategorySlug = selectedSubcategory || (legacySubcategory ? selectedCategory : '');
   const selectedCategoryOption = categoryOptions.find(category => category.slug === selectedCategorySlug);
   const subcategoryOptions = selectedCategoryOption?.subCategories ?? [];
-  const showSubcategoryFilter = ['accessories', 'networking'].includes(selectedCategorySlug);
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [showFilters, setShowFilters] = useState(false);
@@ -254,7 +253,7 @@ function ProductsContent() {
                 </div>
               </div>
 
-              {showSubcategoryFilter && subcategoryOptions.length > 0 && (
+              {subcategoryOptions.length > 0 && (
                 <div className={styles.filterGroup}>
                   <label className={styles.filterLabel}>Subcategory</label>
                   <div className={styles.filterOptions}>

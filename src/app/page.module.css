@@ -441,7 +441,7 @@
 
 /* ===== SECTIONS ===== */
 .section {
-  padding: 80px 0;
+  padding: 48px 0;
 }
 
 .homeDiscovery {
@@ -608,7 +608,7 @@
 /* ===== HOT DEAL ===== */
 .hotDeal {
   position: relative;
-  padding: 80px 0;
+  padding: 48px 0;
   overflow: hidden;
 }
 
@@ -770,7 +770,7 @@
 /* ===== PACKAGE BUILDER CTA ===== */
 .builderCta {
   position: relative;
-  padding: 100px 0;
+  padding: 56px 0;
   overflow: hidden;
 }
 

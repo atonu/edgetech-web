@@ -113,6 +113,12 @@
 
 html { scroll-behavior: smooth; font-size: 16px; }
 
+/* ponytail: whole-site 90% scale on desktop, same as the browser's 90% zoom. Sizes are mostly px,
+   so this beats touching every rule. Side effect: 100vh min-heights render at 90% of the screen. */
+@media (min-width: 1025px) {
+  html { zoom: 0.9; }
+}
+
 body {
   font-family: var(--font-body);
   background-color: var(--color-bg);
@@ -319,7 +325,7 @@ p { line-height: 1.7; }
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: var(--space-2xl);
+  margin-bottom: var(--space-lg);
   gap: var(--space-md);
 }
 
