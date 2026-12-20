@@ -592,3 +592,16 @@
     justify-content: center;
   }
 }
+
+/* Smallest phones (320–360px): five 36px buttons plus the logo overflow by a few pixels. */
+@media (max-width: 360px) {
+  .inner { gap: 6px; }
+  .actions { gap: 2px; }
+  .callLink,
+  .iconBtn,
+  .mobileMenuBtn,
+  .userBtn {
+    width: 34px;
+    height: 34px;
+  }
+}

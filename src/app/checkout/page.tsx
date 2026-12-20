@@ -35,8 +35,7 @@ function CheckoutContent() {
   const { user } = useAuthStore();
 
   const stepParam = searchParams.get('step') as Step | null;
-  const step: Step = stepParam && STEPS.includes(stepParam) ? stepParam : 'shipping';
-  const stepIndex = STEPS.indexOf(step) + 1;
+  const requestedStep: Step = stepParam && STEPS.includes(stepParam) ? stepParam : 'shipping';
   const serviceIdParam = searchParams.get('serviceId');
   const requestedUnits = Number(searchParams.get('units')) || 1;
   const serviceId = serviceIdParam ? Number(serviceIdParam) : null;
@@ -52,7 +51,7 @@ function CheckoutContent() {
   const [agreedToTerms, setAgreedToTerms] = useState(false); // MANDATORY unchecked by default
   const [emiTenure, setEmiTenure] = useState(12);
   const [emiBank, setEmiBank] = useState('City Bank');
-  const goToStep = (next: Step) => {
+  const goToStep = (next: Step, replace = false) => {
     const params = new URLSearchParams();
     if (next !== 'shipping') params.set('step', next);
     if (serviceIdParam) {
@@ -60,7 +59,9 @@ function CheckoutContent() {
       params.set('units', String(service?.isPerUnit ? serviceUnits : 1));
     }
     const query = params.toString();
-    router.push(query ? `/checkout?${query}` : '/checkout', { scroll: false });
+    const url = query ? `/checkout?${query}` : '/checkout';
+    // Scrolls to the top, so phones start each step at its heading.
+    if (replace) router.replace(url); else router.push(url);
   };
 
   const [form, setForm] = useState({
@@ -75,6 +76,15 @@ function CheckoutContent() {
     notes: '',
     paymentMethod: 'cod',
   });
+  // The form lives only in memory: a reload or a shared ?step= link without an address goes back to Shipping.
+  const shippingDone = Boolean(form.fullName && form.phone && form.address && form.city);
+  const step: Step = shippingDone ? requestedStep : 'shipping';
+  const stepIndex = STEPS.indexOf(step) + 1;
+  // Also move the URL back to Shipping, so filling the form doesn't jump ahead before Continue is pressed.
+  useEffect(() => {
+    if (requestedStep !== 'shipping' && !shippingDone) goToStep('shipping', true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-check when the requested step changes
+  }, [requestedStep]);
 
   const updateField = (field: string, value: string) => {
     setForm(prev => ({ ...prev, [field]: value }));
@@ -308,10 +318,12 @@ function CheckoutContent() {
                     <textarea className="input" value={form.notes} onChange={e => updateField('notes', e.target.value)} rows={3} placeholder="Any special delivery instructions..." />
                   </div>
                 </div>
-                <button className="btn btn-primary btn-lg" style={{ marginTop: 16 }}
-                  onClick={() => goToStep('review')} disabled={!form.fullName || !form.phone || !form.address || !form.city}>
-                  Continue to Review <ChevronRight size={18} />
-                </button>
+                <div className={styles.stepBtns}>
+                  <button className="btn btn-primary btn-lg"
+                    onClick={() => goToStep('review')} disabled={!form.fullName || !form.phone || !form.address || !form.city}>
+                    Continue to Review <ChevronRight size={18} />
+                  </button>
+                </div>
               </motion.div>
             )}
 
@@ -320,7 +332,7 @@ function CheckoutContent() {
                 <h3><Truck size={18} /> Order Review</h3>
                 <div className={styles.reviewSection}>
                   <h4>Shipping To:</h4>
-                  <p>{form.fullName}<br />{form.address}<br />{form.city}, {form.state} {form.postalCode}<br />{form.phone}</p>
+                  <p>{form.fullName}<br />{form.address}<br />{[form.city, [form.state, form.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')}<br />{form.phone}</p>
                 </div>
                 {packages.length > 0 && (
                   <div className={styles.reviewSection}>

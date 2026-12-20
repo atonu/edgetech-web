@@ -58,6 +58,9 @@ interface CartState {
 
 const packageUnitCount = (p: CartPackage) => p.items.reduce((sum, i) => sum + i.quantity, 0) * p.quantity;
 
+// On phones the drawer covers the whole screen, so adding an item only shows the toast.
+const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches;
+
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
@@ -78,7 +81,7 @@ export const useCartStore = create<CartState>()(
             }]
           }));
         }
-        set({ isOpen: true });
+        if (!isPhone()) set({ isOpen: true });
       },
       removeItem: (productId) => {
         const removed = get().items.find(i => i.productId === productId);
@@ -120,7 +123,7 @@ export const useCartStore = create<CartState>()(
             }]
           }));
         }
-        set({ isOpen: true });
+        if (!isPhone()) set({ isOpen: true });
       },
       removePackage: (packageId) => set(s => ({ packages: s.packages.filter(p => p.packageId !== packageId) })),
       updatePackageQuantity: (packageId, quantity) => {

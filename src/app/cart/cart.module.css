@@ -318,7 +318,7 @@
 
 /* Responsive */
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
   .summary { position: static; }
   .cartItem { flex-wrap: wrap; }
   .itemTotal { min-width: auto; }
@@ -334,31 +334,55 @@
   .header h1 { font-size: 1.5rem; }
   .header { gap: 8px; }
   .layout { gap: 20px; }
+  /* Two rows: [image | name + price | delete] then [quantity ........ line total] */
   .cartItem {
     display: grid;
-    grid-template-columns: 60px minmax(0, 1fr) auto;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "img info remove"
+      "qty qty total";
+    align-items: center;
     padding: 12px;
-    gap: 10px 12px;
+    gap: 12px;
   }
-  .itemImage { width: 60px; height: 60px; grid-row: 1 / 3; }
-  .itemInfo { grid-column: 2 / 4; }
-  .itemName { white-space: nowrap; line-height: 1.35; }
-  .cartItem .quantityControl { grid-column: 1 / 3; justify-self: start; }
-  .cartItem > :nth-child(3) { grid-column: 1 / 3; justify-self: start; }
-  .itemTotal { grid-column: 3; grid-row: 2; align-self: center; }
-  .removeBtn { grid-column: 3; grid-row: 1; justify-self: end; }
+  .cartItem > .itemImage { grid-area: img; width: 64px; height: 64px; }
+  .cartItem > .itemInfo { grid-area: info; }
+  .cartItem > :nth-child(3) { grid-area: qty; justify-self: start; }
+  .cartItem > .itemTotal { grid-area: total; justify-self: end; min-width: 0; font-size: 1rem; }
+  .cartItem > .removeBtn { grid-area: remove; align-self: start; }
+  /* Long product names wrap to two lines instead of being cut to one. */
+  .itemName {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.35;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+  }
   .packageItem { padding: 12px; }
   .packageHeader {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) 36px;
-    gap: 10px;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "img info remove"
+      "qty qty qty";
+    align-items: center;
+    gap: 12px;
   }
-  .packageThumb { width: 56px; height: 56px; grid-row: 1 / 3; }
-  .packageTitleBlock { grid-column: 2 / 3; grid-row: 1; }
-  .packageHeader .quantityControl { grid-column: 1 / 3; justify-self: start; }
-  .packageHeader > :nth-child(3) { grid-column: 1 / 3; grid-row: 2; justify-self: start; }
-  .packageHeader .removeBtn { grid-column: 3; grid-row: 1; justify-self: end; }
-  .packageComponentName { white-space: nowrap; line-height: 1.35; }
+  .packageHeader > .packageThumb { grid-area: img; width: 56px; height: 56px; }
+  .packageHeader > .packageTitleBlock { grid-area: info; width: auto; }
+  .packageHeader > :nth-child(3) { grid-area: qty; justify-self: start; }
+  .packageHeader > .removeBtn { grid-area: remove; align-self: start; }
+  .packageName {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: 0.95rem;
+  }
+  .packageComponentName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .packageFooter { flex-wrap: wrap; }
   .summaryCard { padding: 20px 16px; }
   .trustRow { gap: 10px; flex-wrap: wrap; }
   .cartActions { gap: 8px; }
