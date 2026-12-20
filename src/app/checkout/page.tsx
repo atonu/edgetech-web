@@ -140,6 +140,7 @@ function CheckoutContent() {
     const identifiers = adIdentifiers();
     fireOnce('add_payment_info', () => trackAddPaymentInfo(purchasedItems, form.paymentMethod));
 
+    let redirecting = false;
     try {
       setIsPlacing(true);
       const res = await ordersApi.place({
@@ -175,7 +176,7 @@ function CheckoutContent() {
       });
 
       const orderNumber = res.data?.orderNumber;
-      trackPurchase({
+      const purchase = {
         transactionId: orderNumber || `ET-${res.data?.orderId}`,
         items: purchasedItems,
         value: purchaseValue,
@@ -184,7 +185,25 @@ function CheckoutContent() {
         emiTenureMonths: emiTenure,
         emiBank,
         city: form.city,
-      });
+      };
+      const reviewItems = items.map(i => ({
+        productId: i.productId,
+        name: i.productName,
+        image: i.imageUrl || '',
+      }));
+
+      // Online payment: hand off to SSLCommerz. Cart and purchase tracking wait until the
+      // API has validated the payment and redirected back to /checkout/success?paid=1.
+      if (res.data?.gatewayUrl) {
+        try {
+          sessionStorage.setItem('et_pending_purchase', JSON.stringify({ purchase, reviewItems }));
+        } catch {}
+        redirecting = true; // keep the button disabled while the browser leaves
+        window.location.href = res.data.gatewayUrl;
+        return;
+      }
+
+      trackPurchase(purchase);
       if (form.paymentMethod.toLowerCase() === 'cod' && res.data?.orderId) {
         trackMetaPurchase({
           orderId: res.data.orderId,
@@ -193,27 +212,21 @@ function CheckoutContent() {
         });
       }
 
-      if (typeof window !== 'undefined') {
-        const orderReviewItems = items.map(i => ({
-          productId: i.productId,
-          name: i.productName,
-          image: i.imageUrl || '',
-        }));
-        if (orderReviewItems.length > 0) {
-          try {
-            sessionStorage.setItem('et_last_order_items', JSON.stringify(orderReviewItems));
-          } catch {}
-        }
+      if (reviewItems.length > 0) {
+        try {
+          sessionStorage.setItem('et_last_order_items', JSON.stringify(reviewItems));
+        } catch {}
       }
 
       clearCart();
       toast.success('Order placed successfully!');
       router.push(orderNumber ? `/checkout/success?orderNumber=${encodeURIComponent(orderNumber)}` : '/checkout/success');
-    } catch {
-      toast.error('Unable to place order. Please try again.');
+    } catch (err) {
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(message || 'Unable to place order. Please try again.');
       trackCheckoutError('order_api_failed');
     } finally {
-      setIsPlacing(false);
+      if (!redirecting) setIsPlacing(false);
     }
   };
 

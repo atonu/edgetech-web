@@ -480,7 +480,7 @@ export const cartApi = {
 };
 
 export const ordersApi = {
-  place: (data: PlaceOrderRequest) => api.post<{ orderId: number; orderNumber?: string }>('/orders', data),
+  place: (data: PlaceOrderRequest) => api.post<{ orderId: number; orderNumber?: string; gatewayUrl?: string }>('/orders', data),
   getMyOrders: () => api.get<OrderDto[]>('/orders'),
   getOrder: (id: number) => api.get<OrderDto>(`/orders/${id}`),
   getAllOrders: (params?: Record<string, unknown>) => api.get<PagedResult<OrderDto>>('/orders/all', { params }),

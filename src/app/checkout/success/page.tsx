@@ -5,17 +5,38 @@ import Link from 'next/link';
 import { CheckCircle2, ArrowRight, Package, Star } from 'lucide-react';
 import { motion } from 'framer-motion';
 import PostOrderReviewModal, { PurchasedProductItem } from '@/components/reviews/PostOrderReviewModal';
+import { useCartStore } from '@/store/useCartStore';
+import { trackPurchase } from '@/lib/gtm';
 import styles from './success.module.css';
 
 function SuccessContent() {
   const searchParams = useSearchParams();
   const orderNumberParam = searchParams.get('orderNumber');
+  const paidOnline = searchParams.get('paid') === '1';
+  const clearCart = useCartStore(s => s.clearCart);
   const displayOrderNumber = orderNumberParam
     ? (orderNumberParam.startsWith('#') ? orderNumberParam : `#${orderNumberParam}`)
     : `#ET-${Date.now().toString().slice(-6)}`;
 
   const [reviewItems, setReviewItems] = useState<PurchasedProductItem[]>([]);
   const [showReviewModal, setShowReviewModal] = useState(false);
+
+  // Back from SSLCommerz with a validated payment: now it's safe to clear the cart and count the purchase.
+  useEffect(() => {
+    if (!paidOnline) return;
+    try {
+      const pending = sessionStorage.getItem('et_pending_purchase');
+      if (pending) {
+        const { purchase, reviewItems: pendingReviewItems } = JSON.parse(pending);
+        sessionStorage.removeItem('et_pending_purchase');
+        if (purchase) trackPurchase(purchase);
+        if (Array.isArray(pendingReviewItems) && pendingReviewItems.length > 0) {
+          sessionStorage.setItem('et_last_order_items', JSON.stringify(pendingReviewItems));
+        }
+      }
+    } catch {}
+    clearCart();
+  }, [paidOnline, clearCart]);
 
   useEffect(() => {
     try {
@@ -56,7 +77,9 @@ function SuccessContent() {
           </div>
           <div className={styles.infoItem}>
             <span className={styles.infoLabel}>Status</span>
-            <span className="badge badge-warning">Placed</span>
+            {paidOnline
+              ? <span className="badge badge-success">Paid</span>
+              : <span className="badge badge-warning">Placed</span>}
           </div>
         </div>
 
