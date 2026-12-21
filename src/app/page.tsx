@@ -12,6 +12,7 @@ import { HappyCustomerDto, HeroCarouselDto, HomeGroupsResponse, PackageDto, Prod
 import HeroCarouselSettings from '@/components/home/HeroCarouselSettings';
 import HomeInfiniteBanner from '@/components/home/HomeInfiniteBanner';
 import { getImageUrl } from '@/lib/imageUrl';
+import { useSwipe } from '@/lib/useSwipe';
 import {
   IpCameraCategoryIcon,
   CcCameraCategoryIcon,
@@ -126,7 +127,7 @@ export default function HomePage() {
       setCurrentSlide(prev => (prev + 1) % slideCount);
     }, carousel.autoplayMs || 6000);
     return () => clearInterval(timer);
-  }, [slideCount, carousel.autoplayMs]);
+  }, [slideCount, carousel.autoplayMs, currentSlide]); // currentSlide: restart the timer after a swipe or dot tap
 
   // Countdown timer
   useEffect(() => {
@@ -190,6 +191,8 @@ export default function HomePage() {
     setCurrentSlide(p => (p - 1 + slideCount) % slideCount);
   }, [slideCount]);
 
+  const heroSwipe = useSwipe(prevSlide, nextSlide);
+
   // An admin removing slides can leave the index past the end.
   const activeIndex = slideCount > 0 ? Math.min(currentSlide, slideCount - 1) : 0;
   const activeSlide = heroSlides[activeIndex];
@@ -225,7 +228,7 @@ export default function HomePage() {
 
         <div className={`container ${styles.heroContent}`}>
           <div className={styles.heroMain}>
-            <div className={styles.heroBanner}>
+            <div className={styles.heroBanner} {...heroSwipe}>
               <HeroCarouselSettings
                 carousel={carousel}
                 onSaved={updated => {

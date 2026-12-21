@@ -1067,3 +1067,9 @@
     height: 74px;
   }
 }
+
+/* Phones: swipe the hero instead of tapping arrows; the dots stay as the progress indicator. */
+@media (max-width: 768px) {
+  .heroArrow { display: none; }
+  .heroBanner { touch-action: pan-y; }
+}

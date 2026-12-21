@@ -362,3 +362,25 @@
     font-size: 0.58rem;
   }
 }
+
+/* Wishlist (both themes): outlined circle, no fill, tight around the heart. */
+.wishlistBtn {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1.5px solid var(--color-text-subtle);
+  color: var(--color-text-muted);
+}
+.wishlistBtn:hover,
+.wishlisted {
+  border-color: #ff4757;
+  background: transparent;
+}
+@media (max-width: 768px) {
+  .wishlistBtn {
+    width: 30px;
+    height: 30px;
+    top: 6px;
+    right: 6px;
+  }
+}

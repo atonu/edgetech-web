@@ -503,3 +503,8 @@ p { line-height: 1.7; }
 
 /* ===== TOAST ===== */
 .Toaster { z-index: var(--z-toast) !important; }
+
+/* Phones: leave room under the page for the floating bottom bar. */
+@media (max-width: 768px) {
+  body { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+}

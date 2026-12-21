@@ -565,7 +565,7 @@
   .actions { gap: 4px; }
   .logo {
     gap: 5px;
-    font-size: 1.05rem;
+    font-size: 0.85rem;
   }
   .logoIcon {
     width: 34px;
@@ -604,4 +604,116 @@
     width: 34px;
     height: 34px;
   }
+}
+
+/* ===== Phone layout: [logo | search bar | menu] on top, floating bottom bar ===== */
+.phoneSearch,
+.bottomNav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .header {
+    transition: transform 0.3s ease, background var(--transition-base), border-color var(--transition-base);
+  }
+  .headerHidden {
+    transform: translateY(-100%);
+  }
+  .inner { gap: 10px; }
+  .logo { font-size: 0.9rem; gap: 6px; }
+  .logoIcon { width: 34px; height: 34px; }
+
+  /* These move to the bottom bar on phones. */
+  .callLink,
+  .searchWrapper,
+  .cartBtn,
+  .themeBtn,
+  .userMenu,
+  .desktopLogin,
+  .mobileSearch {
+    display: none !important;
+  }
+
+  /* Let the menu's last items scroll clear of the floating bottom bar. */
+  .mobileMenu { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+  .phoneSearch {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px;
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-surface-3);
+    border-radius: 999px;
+    color: var(--color-text-subtle);
+  }
+  .phoneSearch:focus-within {
+    border-color: var(--color-primary);
+  }
+  .phoneSearch input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: var(--color-text);
+    font-size: 16px; /* below 16px iOS zooms the page on focus */
+  }
+  .phoneSearch input::placeholder { color: var(--color-text-subtle); font-size: 0.9rem; }
+
+  .bottomNav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    width: calc(100% - 48px);
+    max-width: 340px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    z-index: var(--z-sticky);
+    justify-content: space-around;
+    padding: 6px 4px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-glass-border);
+    border-radius: 18px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+    transition: transform 0.3s ease;
+  }
+  .bottomNavHidden {
+    transform: translateY(calc(100% + 24px));
+  }
+  .bottomNavItem {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 0;
+    border-radius: 12px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+  }
+  .bottomNavItem:active { background: var(--color-surface-2); }
+  .bottomNavActive { color: var(--color-primary); }
+  .bottomNavIcon {
+    position: relative;
+    display: flex;
+  }
+  .bottomNavIcon .cartBadge {
+    top: -7px;
+    right: -11px;
+  }
+}
+
+@media (max-width: 360px) {
+  .logoText { font-size: 0.8rem; }
+  .phoneSearch { padding: 0 10px; }
 }

@@ -12,9 +12,9 @@ import NumberInputFix from '@/components/ui/NumberInputFix';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.edgetech.com.bd'),
-  title: { default: 'EdgeTech — CCTV, Security & IT Solutions', template: '%s | EdgeTech' },
+  title: { default: 'EdgeTechBD — CCTV, Security & IT Solutions', template: '%s | EdgeTechBD' },
   description: 'Bangladesh\'s premier destination for CCTV cameras, surveillance systems, networking, and IT solutions. Build your custom security package today.',
-  keywords: ['CCTV', 'security camera', 'surveillance', 'Hikvision', 'Dahua', 'Bangladesh', 'EdgeTech'],
+  keywords: ['CCTV', 'security camera', 'surveillance', 'Hikvision', 'Dahua', 'Bangladesh', 'EdgeTech', 'EdgeTechBD'],
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -25,10 +25,10 @@ export const metadata: Metadata = {
     apple: '/logo.png',
   },
   openGraph: {
-    title: 'EdgeTech — CCTV, Security & IT Solutions',
+    title: 'EdgeTechBD — CCTV, Security & IT Solutions',
     description: 'Bangladesh\'s premier destination for CCTV cameras, surveillance systems, networking, and IT solutions. Build your custom security package today.',
     url: 'https://www.edgetech.com.bd',
-    siteName: 'EdgeTech',
+    siteName: 'EdgeTechBD',
     images: [
       {
         url: '/logo.png',
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'EdgeTech — CCTV, Security & IT Solutions',
+    title: 'EdgeTechBD — CCTV, Security & IT Solutions',
     description: 'Bangladesh\'s premier destination for CCTV cameras, surveillance systems, networking, and IT solutions.',
     images: ['/logo.png'],
   },

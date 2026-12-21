@@ -16,6 +16,7 @@ import RichTextContent from '@/components/ui/RichTextContent';
 import { getImageUrl } from '@/lib/imageUrl';
 import { trackViewItem } from '@/lib/gtm';
 import toast from 'react-hot-toast';
+import { useSwipe } from '@/lib/useSwipe';
 import styles from './detail.module.css';
 
 const RATING_LABELS: Record<number, string> = {
@@ -77,6 +78,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
   // Only In Stock can be ordered online; TBA, Call for price and Upcoming show their label instead.
   const canOrder = availability === 'InStock' && !!product && product.stock > 0;
   const mainImageUrl = product?.images[selectedImageIdx]?.imageUrl ?? product?.primaryImageUrl;
+  const imageCount = product?.images.length ?? 0;
+  const imageSwipe = useSwipe(
+    () => imageCount > 1 && setSelectedImageIdx(i => (i - 1 + imageCount) % imageCount),
+    () => imageCount > 1 && setSelectedImageIdx(i => (i + 1) % imageCount),
+  );
 
   const handleAddToCart = () => {
     if (!product || !canOrder) return;
@@ -183,7 +189,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
         <div className={styles.productSection}>
           {/* Gallery */}
           <motion.div className={styles.gallery} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }}>
-            <div className={styles.mainImage}>
+            <div className={styles.mainImage} {...imageSwipe}>
               {mainImageUrl ? (
                 <Image src={getImageUrl(mainImageUrl)!} alt={product.name} fill sizes="(max-width: 768px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
               ) : (

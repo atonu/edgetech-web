@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { ShoppingCart, Search, Menu, X, User, LogOut, ChevronDown, Package, Shield, Sun, Moon, ArrowRight, Phone } from 'lucide-react';
+import { ShoppingCart, Search, Menu, X, User, LogOut, ChevronDown, Package, Shield, Sun, Moon, ArrowRight, Phone, Home } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { categoriesApi, CategoryDto } from '@/lib/api';
@@ -14,6 +14,9 @@ type ThemeMode = 'dark' | 'light';
 export default function Header() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
+  // Phones: both bars slide away while scrolling down and come back on any scroll up.
+  const [barsHidden, setBarsHidden] = useState(false);
+  const lastScrollY = useRef(0);
   const [theme, setTheme] = useState<ThemeMode>('light');
 
   useEffect(() => {
@@ -45,8 +48,16 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', onScroll);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 20);
+      const delta = y - lastScrollY.current;
+      if (Math.abs(delta) > 6) { // ignore tiny jitter
+        setBarsHidden(delta > 0 && y > 80);
+        lastScrollY.current = y;
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
@@ -170,7 +181,7 @@ export default function Header() {
 
   return (
     <>
-      <header className={`${styles.header} ${scrolled ? styles.scrolled : ''} ${menuOpen ? styles.headerMenuOpen : ''}`}>
+      <header className={`${styles.header} ${scrolled ? styles.scrolled : ''} ${menuOpen ? styles.headerMenuOpen : ''} ${barsHidden && !menuOpen ? styles.headerHidden : ''}`}>
         <div className={`container ${styles.inner}`}>
           {/* Logo */}
           <Link href="/" className={styles.logo}>
@@ -178,9 +189,21 @@ export default function Header() {
               <Image src="/logo.png" alt="EdgeTech Logo" width={38} height={38} className={styles.logoImage} />
             </div>
             <span className={styles.logoText}>
-              Edge<span className={styles.logoAccent}>Tech</span>
+              Edge<span className={styles.logoAccent}>Tech</span>BD
             </span>
           </Link>
+
+          {/* Phone search bar (between logo and menu button) */}
+          <form onSubmit={handleSearch} className={styles.phoneSearch} role="search">
+            <Search size={16} aria-hidden />
+            <input
+              type="search"
+              placeholder="Search products..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              aria-label="Search products"
+            />
+          </form>
 
           {/* Desktop Nav */}
           <nav className={styles.nav}>
@@ -287,7 +310,7 @@ export default function Header() {
             </div>
 
             {/* Cart */}
-            <button onClick={toggleCart} className={styles.iconBtn} aria-label="Cart">
+            <button onClick={toggleCart} className={`${styles.iconBtn} ${styles.cartBtn}`} aria-label="Cart">
               <ShoppingCart size={20} />
               {mounted && count() > 0 && <span className={styles.cartBadge}>{count()}</span>}
             </button>
@@ -414,6 +437,34 @@ export default function Header() {
           </div>
         )}
       </header>
+
+      {/* Phone bottom bar: Home, Call, Cart, Account, Theme */}
+      <nav className={`${styles.bottomNav} ${barsHidden && !menuOpen ? styles.bottomNavHidden : ''}`} aria-label="Quick navigation">
+        <Link href="/" className={`${styles.bottomNavItem} ${pathname === '/' ? styles.bottomNavActive : ''}`}>
+          <Home size={20} /><span>Home</span>
+        </Link>
+        <a href="tel:+8801329661250" className={styles.bottomNavItem} aria-label="Call EdgeTech at +880 1329-661250">
+          <Phone size={20} /><span>Call</span>
+        </a>
+        <button type="button" onClick={toggleCart} className={styles.bottomNavItem} aria-label="Cart">
+          <span className={styles.bottomNavIcon}>
+            <ShoppingCart size={20} />
+            {mounted && count() > 0 && <span className={styles.cartBadge}>{count()}</span>}
+          </span>
+          <span>Cart</span>
+        </button>
+        <Link
+          href={isAuthenticated ? '/account' : '/auth/login'}
+          className={`${styles.bottomNavItem} ${pathname.startsWith('/account') || pathname.startsWith('/auth') ? styles.bottomNavActive : ''}`}
+        >
+          <User size={20} /><span>{isAuthenticated ? 'Account' : 'Login'}</span>
+        </Link>
+        <button type="button" onClick={toggleTheme} className={styles.bottomNavItem} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+          <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+        </button>
+      </nav>
+
       {/* Spacer */}
       <div style={{ height: '72px' }} />
     </>

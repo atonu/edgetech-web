@@ -62,7 +62,7 @@ export default function Footer() {
               <div className={styles.logoIcon}>
                 <Image src="/logo.png" alt="EdgeTech Logo" width={38} height={38} className={styles.logoImage} />
               </div>
-              <span>Edge<span className={styles.accent}>Tech</span></span>
+              <span>Edge<span className={styles.accent}>Tech</span>BD</span>
             </Link>
             <AdminEditableText
               as="p"

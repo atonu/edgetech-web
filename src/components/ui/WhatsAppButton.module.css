@@ -76,3 +76,8 @@
     height: 50px;
   }
 }
+
+/* Phones: sit above the floating bottom bar. */
+@media (max-width: 768px) {
+  .floatingBtn { bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
