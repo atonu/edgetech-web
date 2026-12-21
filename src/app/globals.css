@@ -74,7 +74,6 @@
   --z-sticky: 200;
   --z-modal: 300;
   --z-toast: 400;
-  --z-cursor: 500;
 }
 
 [data-theme='light'] {
@@ -472,64 +471,6 @@ p { line-height: 1.7; }
 .font-bold { font-weight: 700; }
 .w-full { width: 100%; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
-
-/* ===== CUSTOM CURSOR ===== */
-.cursor-dot {
-  position: fixed;
-  width: 8px;
-  height: 8px;
-  background: var(--color-primary);
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: var(--z-cursor);
-  transform: translate(-50%, -50%);
-  transition: width 0.15s, height 0.15s, background 0.15s;
-  mix-blend-mode: screen;
-}
-
-.cursor-ring {
-  position: fixed;
-  width: 36px;
-  height: 36px;
-  border: 2px solid rgba(0, 200, 224, 0.5);
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: var(--z-cursor);
-  transform: translate(-50%, -50%);
-  transition: width 0.3s, height 0.3s, border-color 0.3s;
-}
-
-.cursor-dot.hovering {
-  width: 12px;
-  height: 12px;
-  background: var(--color-accent);
-}
-
-.cursor-ring.hovering {
-  width: 56px;
-  height: 56px;
-  border-color: var(--color-accent);
-}
-
-/* Use the custom cursor only when a precise mouse pointer is available. */
-[data-theme='light'] .cursor-dot,
-[data-theme='light'] .cursor-ring {
-  display: none;
-}
-@media (max-width: 768px), (hover: none) and (pointer: coarse) {
-  .cursor-dot,
-  .cursor-ring {
-    display: none !important;
-  }
-}
-@media (min-width: 769px) and (hover: hover) and (pointer: fine) {
-  [data-theme='dark'] body,
-  [data-theme='dark'] a,
-  [data-theme='dark'] button,
-  [data-theme='dark'] .btn {
-    cursor: none;
-  }
-}
 
 /* ===== SCROLLED STATE ===== */
 .header-scrolled {

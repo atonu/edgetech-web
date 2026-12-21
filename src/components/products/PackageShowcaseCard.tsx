@@ -24,7 +24,7 @@ export default function PackageShowcaseCard({ pkg, index = 0, maxItems = 3 }: Pr
   const remaining = uniqueItems.length - shownItems.length;
 
   const handleAdd = () => {
-    addPackage(pkg);
+    addPackage(pkg, 1, false);
     toast.success(`${pkg.name} added to cart!`);
     router.push('/cart');
   };

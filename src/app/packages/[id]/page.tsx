@@ -33,7 +33,7 @@ export default function PackageDetailPage({ params }: { params: Promise<{ id: st
 
   const addToCart = () => {
     if (!pkg) return;
-    addPackage(pkg);
+    addPackage(pkg, 1, false);
     toast.success(`${pkg.name} added to cart!`);
     router.push('/cart');
   };

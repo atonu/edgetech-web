@@ -4,7 +4,7 @@ import { use } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShoppingCart, Heart, Star, ChevronRight, Minus, Plus, Zap, Shield, Truck, RefreshCw, Check, AlertOctagon, ArrowRight, Clock } from 'lucide-react';
+import { ShoppingCart, Heart, Star, ChevronRight, Minus, Plus, Zap, Shield, Truck, RefreshCw, Check, ArrowRight, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -100,7 +100,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
       isFeatured: product.isFeatured, categoryName: product.categoryName,
       brandName: product.brandName,
     };
-    addItem(listDto, quantity, 'product_detail_order_now');
+    addItem(listDto, quantity, 'product_detail_order_now', false);
     router.push('/checkout');
   };
 
@@ -190,13 +190,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                 <div className={styles.imagePlaceholder}>
                   <Zap size={64} />
                   <span>Product Image</span>
-                </div>
-              )}
-              {isOutOfStock && (
-                <div className={styles.outOfStockOverlay}>
-                  <AlertOctagon size={36} />
-                  <div>Out of Stock</div>
-                  <span>Currently Unavailable</span>
                 </div>
               )}
               {discount && <span className={`badge badge-success ${styles.discountBadge}`}>-{discount}%</span>}

@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShoppingCart, Star, Heart, Zap, Check, AlertOctagon, ArrowRight } from 'lucide-react';
+import { ShoppingCart, Star, Heart, Zap, Check, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCartStore } from '@/store/useCartStore';
@@ -40,7 +40,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
     e.preventDefault();
     e.stopPropagation();
     if (!canOrder) return;
-    addItem(product, 1, 'product_card_order_now');
+    addItem(product, 1, 'product_card_order_now', false);
     router.push('/checkout');
   };
 
@@ -84,13 +84,6 @@ export default function ProductCard({ product, index = 0 }: Props) {
               </div>
             )}
 
-            {/* Out of Stock Overlay on Image */}
-            {isOutOfStock && (
-              <div className={styles.outOfStockOverlay}>
-                <AlertOctagon size={24} />
-                <span>Out of Stock</span>
-              </div>
-            )}
 
             {/* Badges */}
             <div className={styles.badges}>

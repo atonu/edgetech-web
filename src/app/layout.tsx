@@ -7,8 +7,8 @@ import RouteTracker from '@/components/analytics/RouteTracker';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import CartDrawer from '@/components/layout/CartDrawer';
-import CursorEffect from '@/components/ui/CursorEffect';
 import WhatsAppButton from '@/components/ui/WhatsAppButton';
+import NumberInputFix from '@/components/ui/NumberInputFix';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.edgetech.com.bd'),
@@ -58,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <RouteTracker />
         </Suspense>
         <Providers>
-          <CursorEffect />
+          <NumberInputFix />
           <Header />
           <CartDrawer />
           <main>{children}</main>

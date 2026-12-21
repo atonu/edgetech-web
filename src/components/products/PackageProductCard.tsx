@@ -34,7 +34,7 @@ export default function PackageProductCard({ pkg, index = 0 }: Props) {
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addPackage(pkg);
+    addPackage(pkg, 1, false);
     toast.success(`${pkg.name} added to cart!`);
     router.push('/cart');
   };
@@ -42,7 +42,7 @@ export default function PackageProductCard({ pkg, index = 0 }: Props) {
   const handleOrderNow = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addPackage(pkg);
+    addPackage(pkg, 1, false);
     router.push('/checkout');
   };
 
