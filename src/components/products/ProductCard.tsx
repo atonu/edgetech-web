@@ -52,7 +52,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
   const availability = productAvailability(product);
   const isOutOfStock = availability === 'OutOfStock';
   // Only In Stock can be ordered online; TBA, Call for price and Upcoming show their label instead.
-  const canOrder = availability === 'InStock' && product.stock > 0;
+  const canOrder = availability === 'InStock'; // the stock count never blocks ordering
 
   return (
     <motion.div

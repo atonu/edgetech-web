@@ -2635,7 +2635,7 @@ function OrderRow({
               )}
 
               {(lineItems.length > 0 || orderPackages.length > 0 || orderServices.length > 0)
-                && Math.round(itemsSubtotal + packagesSubtotal + servicesSubtotal) !== Math.round(order.totalAmount) && (
+                && Math.round(itemsSubtotal + packagesSubtotal + servicesSubtotal + (order.codCharge ?? 0)) !== Math.round(order.totalAmount) && (
                 <div className={styles.detailWarn}>
                   Order line subtotal does not match the recorded order total. A price may have
                   changed after this order was placed.
@@ -2676,6 +2676,9 @@ function OrderRow({
               <div className={styles.detailCard}>
                 <div className={styles.detailCardTitle}>Payment</div>
                 <div className={styles.detailKv}><span>Method</span><strong>{order.paymentMethod ? order.paymentMethod.toUpperCase() : '—'}</strong></div>
+                {(order.codCharge ?? 0) > 0 && (
+                  <div className={styles.detailKv}><span>COD charge (1%)</span><strong>৳{order.codCharge!.toLocaleString()}</strong></div>
+                )}
                 <div className={styles.detailKv}><span>Status</span><strong>{order.status}</strong></div>
                 {isEmi ? (
                   <>

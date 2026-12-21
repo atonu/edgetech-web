@@ -92,7 +92,7 @@ export default function CartDrawer() {
                   <div className={styles.itemInfo}>
                     <p className={styles.itemName} title={item.productName}>{item.productName}</p>
                     <p className={styles.itemPrice}>{formatPrice((item.discountPrice ?? item.price))}</p>
-                    <QuantityStepper value={item.quantity} max={item.stock} onChange={value => updateQuantity(item.productId, value)} label={`${item.productName} quantity`} />
+                    <QuantityStepper value={item.quantity} onChange={value => updateQuantity(item.productId, value)} label={`${item.productName} quantity`} />
                   </div>
                   <div className={styles.itemRight}>
                     <p className={styles.subtotal}>{formatPrice((item.discountPrice ?? item.price) * item.quantity)}</p>

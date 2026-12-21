@@ -127,7 +127,7 @@ export default function CartPage() {
                       {item.discountPrice && <span className={styles.itemOriginal}>৳{item.price.toLocaleString()}</span>}
                     </div>
                   </div>
-                  <QuantityStepper value={item.quantity} max={item.stock} onChange={value => updateQuantity(item.productId, value)} label={`${item.productName} quantity`} />
+                  <QuantityStepper value={item.quantity} onChange={value => updateQuantity(item.productId, value)} label={`${item.productName} quantity`} />
                   <span className={styles.itemTotal}>৳{(effectivePrice * item.quantity).toLocaleString()}</span>
                   <button className={styles.removeBtn} onClick={() => removeItem(item.productId)}>
                     <Trash2 size={16} />

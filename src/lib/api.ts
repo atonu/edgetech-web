@@ -167,6 +167,7 @@ export interface OrderDto {
   orderNumber?: string;
   status: string;
   totalAmount: number;
+  codCharge?: number;
   customer: CustomerInfo;
   shippingAddress: ShippingAddress;
   notes?: string;

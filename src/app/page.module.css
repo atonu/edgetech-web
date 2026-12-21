@@ -1073,3 +1073,10 @@
   .heroArrow { display: none; }
   .heroBanner { touch-action: pan-y; }
 }
+
+/* Clickable overlay covering the whole hero slide (under the dots and the admin edit button). */
+.heroSlideLink {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}

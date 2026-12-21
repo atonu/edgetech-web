@@ -17,6 +17,7 @@
 
 .imageWrap {
   position: relative;
+  display: block;
   width: 100%;
   aspect-ratio: 5 / 4;
   background: var(--color-surface-2);

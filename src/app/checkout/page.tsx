@@ -92,7 +92,10 @@ function CheckoutContent() {
 
   const isEmi = form.paymentMethod === 'emi';
   const serviceTotal = service ? service.price * (service.isPerUnit ? serviceUnits : 1) : 0;
-  const totalAmount = total() + serviceTotal;
+  const subtotal = total() + serviceTotal;
+  // Must match OrdersController.CodChargeFor: 1% of the goods total, whole taka.
+  const codCharge = form.paymentMethod === 'cod' ? Math.round(subtotal / 100) : 0;
+  const totalAmount = subtotal + codCharge;
   const emiMonthlyAmount = isEmi && emiTenure > 0 ? Math.round(totalAmount / emiTenure) : 0;
 
   useEffect(() => {
@@ -507,8 +510,11 @@ function CheckoutContent() {
             <div className={styles.summaryCard}>
               <h3>Order Summary</h3>
               <div className="divider" style={{ margin: '14px 0' }} />
-              <div className={styles.summaryRow}><span>Subtotal</span><span>৳{totalAmount.toLocaleString()}</span></div>
+              <div className={styles.summaryRow}><span>Subtotal</span><span>৳{subtotal.toLocaleString()}</span></div>
               <div className={styles.summaryRow}><span>Shipping</span><span className={styles.free}>Free</span></div>
+              {codCharge > 0 && (
+                <div className={styles.summaryRow}><span>Cash on delivery charge (1%)</span><span>৳{codCharge.toLocaleString()}</span></div>
+              )}
               {isEmi && (
                 <div className={styles.summaryRow}>
                   <span>EMI Plan</span>

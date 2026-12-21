@@ -33,7 +33,7 @@ export default function PackageShowcaseCard({ pkg, index = 0, maxItems = 3 }: Pr
     <motion.div className={styles.card}
       initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
       transition={{ duration: 0.25, delay: index * 0.05 }}>
-      <div className={styles.imageWrap}>
+      <Link href={`/packages/${pkg.id}`} className={styles.imageWrap} aria-label={pkg.name}>
         {pkg.imageUrl ? (
           <Image src={getImageUrl(pkg.imageUrl)!} alt={pkg.name} fill sizes="(max-width: 640px) 100vw, 33vw" className={styles.image} />
         ) : (
@@ -41,7 +41,7 @@ export default function PackageShowcaseCard({ pkg, index = 0, maxItems = 3 }: Pr
         )}
         <span className={styles.packageTag}><PackageIcon size={12} /> Package</span>
         {savings > 0 && <span className={styles.saveBadge}>Save {savingsPct}%</span>}
-      </div>
+      </Link>
 
       <div className={styles.body}>
         <Link href={`/packages/${pkg.id}`} className={styles.title}>{pkg.name}</Link>

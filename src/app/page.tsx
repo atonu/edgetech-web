@@ -270,18 +270,16 @@ export default function HomePage() {
                         ))}
                       </h1>
                       {/* <p className={styles.heroSubtitle}>{activeSlide?.subtitle}</p> */}
-                      <div className={styles.heroCtas}>
-                        {activeSlide?.cta && activeSlide?.ctaLink && (
-                          <Link href={activeSlide.ctaLink} className="btn btn-outline btn-lg">
-                            {activeSlide.cta} <ArrowRight size={18} />
-                          </Link>
-                        )}
-                        <Link href="/products" className="btn btn-primary  btn-lg">
-                          Browse All Products
-                        </Link>
-                      </div>
                     </div>
                   </div>
+                  {/* The whole slide opens its navigation link. */}
+                  {activeSlide?.ctaLink && (
+                    <Link
+                      href={activeSlide.ctaLink}
+                      className={styles.heroSlideLink}
+                      aria-label={activeSlide.title?.replace('\n', ' ') || `Slide ${activeIndex + 1}`}
+                    />
+                  )}
                 </motion.div>
               </AnimatePresence>
 

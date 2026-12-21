@@ -7,6 +7,7 @@ import { ShoppingCart, Search, Menu, X, User, LogOut, ChevronDown, Package, Shie
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { categoriesApi, CategoryDto } from '@/lib/api';
+import SearchSuggestions from './SearchSuggestions';
 import styles from './Header.module.css';
 
 type ThemeMode = 'dark' | 'light';
@@ -29,6 +30,7 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [suggestOpen, setSuggestOpen] = useState(false); // phone bar or desktop box has focus
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [megaMenuOpen, setMegaMenuOpen] = useState<string | null>(null);
   const [expandedMobileCategories, setExpandedMobileCategories] = useState<number[]>([]);
@@ -159,6 +161,12 @@ export default function Header() {
     setTheme(nextTheme);
   };
 
+  const closeSuggestions = () => {
+    setSuggestOpen(false);
+    setSearchOpen(false);
+    (document.activeElement as HTMLElement | null)?.blur();
+  };
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
@@ -200,9 +208,12 @@ export default function Header() {
               type="search"
               placeholder="Search products..."
               value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
+              onChange={e => { setSearchQuery(e.target.value); setSuggestOpen(true); }}
+              onFocus={() => setSuggestOpen(true)}
+              onBlur={() => setSuggestOpen(false)}
               aria-label="Search products"
             />
+            {suggestOpen && <SearchSuggestions query={searchQuery} onSelect={closeSuggestions} />}
           </form>
 
           {/* Desktop Nav */}
@@ -297,10 +308,13 @@ export default function Header() {
                     className={styles.searchInput}
                     placeholder="Search cameras, DVRs, accessories..."
                     value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
+                    onChange={e => { setSearchQuery(e.target.value); setSuggestOpen(true); }}
+                    onFocus={() => setSuggestOpen(true)}
+                    onBlur={() => setSuggestOpen(false)}
                   />
                   <button type="submit" className={styles.searchBtn}><Search size={16} /></button>
                   <button type="button" onClick={() => setSearchOpen(false)} className={styles.searchClose}><X size={16} /></button>
+                  {suggestOpen && <SearchSuggestions query={searchQuery} onSelect={closeSuggestions} />}
                 </form>
               ) : (
                 <button onClick={() => setSearchOpen(true)} className={`${styles.iconBtn}`} aria-label="Search">

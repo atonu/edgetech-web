@@ -59,7 +59,7 @@ export default function PackageProductCard({ pkg, index = 0 }: Props) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: index * 0.06 }}
     >
-      <Link href="/packages">
+      <Link href={`/packages/${pkg.id}`}>
         <div
           className={`${styles.card} ${styles.packageCard}`}
           onMouseMove={handleMouseMove}

@@ -76,7 +76,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
   const availability = product ? productAvailability(product) : 'InStock';
   const isOutOfStock = availability === 'OutOfStock';
   // Only In Stock can be ordered online; TBA, Call for price and Upcoming show their label instead.
-  const canOrder = availability === 'InStock' && !!product && product.stock > 0;
+  const canOrder = availability === 'InStock' && !!product; // the stock count never blocks ordering
   const mainImageUrl = product?.images[selectedImageIdx]?.imageUrl ?? product?.primaryImageUrl;
   const imageCount = product?.images.length ?? 0;
   const imageSwipe = useSwipe(
@@ -271,7 +271,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
               <div className={styles.quantityControl}>
                 <button onClick={() => setQuantity(q => Math.max(1, q - 1))} disabled={!canOrder}><Minus size={16} /></button>
                 <span>{quantity}</span>
-                <button onClick={() => setQuantity(q => Math.min(product.stock, q + 1))} disabled={!canOrder}><Plus size={16} /></button>
+                <button onClick={() => setQuantity(q => q + 1)} disabled={!canOrder}><Plus size={16} /></button>
               </div>
 
               <div className={styles.btnGroup}>

@@ -490,3 +490,32 @@
   background: rgba(245, 166, 35, 0.14);
   border-color: rgba(180, 120, 20, 0.35);
 }
+
+/* Safe-margin overlay: dashed frames show what PC and phone carousels display; outside both is dimmed. */
+.safeArea {
+  position: absolute;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.frame {
+  position: absolute;
+  border: 2px dashed;
+  pointer-events: none;
+}
+.framePc { border-color: #38bdf8; }
+.framePhone { border-color: #f59e0b; }
+.frameLegend {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+.frameLegend span { display: inline-flex; align-items: center; gap: 5px; }
+.frameLegend i {
+  width: 14px;
+  height: 9px;
+  border-width: 2px;
+  border-style: dashed; /* colour comes from .framePc / .framePhone */
+  border-radius: 2px;
+}

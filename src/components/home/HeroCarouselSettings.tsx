@@ -15,6 +15,49 @@ import styles from './HeroCarouselSettings.module.css';
 const RECOMMENDED_RATIO = '21:9';
 const RECOMMENDED_SIZE = '1800 × 780 px';
 
+// Width ÷ height of the hero box (image is object-fit: cover, centred). Measured from app/page.module.css:
+// a 1440px PC shows ~2.39, the narrowest phone (320px) ~1.30. Update these if the hero heights change.
+const PC_RATIO = 2.39;
+const PHONE_RATIO = 1.3;
+
+/** Share of the image (0–1 per axis) that a box of `boxRatio` shows when the image covers it, centred. */
+function visibleArea(imageRatio: number, boxRatio: number) {
+  return imageRatio > boxRatio ? { w: boxRatio / imageRatio, h: 1 } : { w: 1, h: imageRatio / boxRatio };
+}
+
+function frameStyle(a: { w: number; h: number }): React.CSSProperties {
+  return { width: `${a.w * 100}%`, height: `${a.h * 100}%`, left: `${(1 - a.w) * 50}%`, top: `${(1 - a.h) * 50}%` };
+}
+
+/** Whole image with the parts PC and phone carousels show; anything outside both is dimmed. */
+function SafeAreaPreview({ src }: { src: string }) {
+  const [ratio, setRatio] = useState<number | null>(null);
+  const pc = ratio ? visibleArea(ratio, PC_RATIO) : null;
+  const phone = ratio ? visibleArea(ratio, PHONE_RATIO) : null;
+  return (
+    <>
+      <div className={styles.thumbWrap} style={ratio ? { aspectRatio: String(ratio) } : undefined}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- admin preview thumbnail */}
+        <img src={src} alt="" className={styles.thumb}
+          onLoad={e => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
+        {pc && phone && (
+          <>
+            <div className={styles.safeArea} style={frameStyle({ w: Math.min(pc.w, phone.w), h: Math.min(pc.h, phone.h) })} />
+            <div className={`${styles.frame} ${styles.framePc}`} style={frameStyle(pc)} />
+            <div className={`${styles.frame} ${styles.framePhone}`} style={frameStyle(phone)} />
+          </>
+        )}
+      </div>
+      {pc && (
+        <div className={styles.frameLegend}>
+          <span><i className={styles.framePc} /> PC</span>
+          <span><i className={styles.framePhone} /> Phone</span>
+        </div>
+      )}
+    </>
+  );
+}
+
 interface Props {
   carousel: HeroCarouselDto;
   onSaved: (updated: HeroCarouselDto) => void;
@@ -213,14 +256,11 @@ export default function HeroCarouselSettings({ carousel, onSaved }: Props) {
               {slides.map((slide, index) => (
                 <div key={slide.id ?? `new-${index}`} className={styles.slideCard}>
                   <div>
-                    <div className={styles.thumbWrap}>
-                      {slide.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- admin preview thumbnail
-                        <img src={slide.imageUrl} alt="" className={styles.thumb} />
-                      ) : (
-                        <div className={styles.thumbEmpty}><ImagePlus size={20} /></div>
-                      )}
-                    </div>
+                    {slide.imageUrl ? (
+                      <SafeAreaPreview key={slide.imageUrl} src={slide.imageUrl} />
+                    ) : (
+                      <div className={styles.thumbWrap}><div className={styles.thumbEmpty}><ImagePlus size={20} /></div></div>
+                    )}
                     <button
                       type="button"
                       className={styles.replaceBtn}
@@ -259,25 +299,15 @@ export default function HeroCarouselSettings({ carousel, onSaved }: Props) {
                       />
                     </div>
 
-                    <div className={styles.fieldRow}>
-                      <div>
-                        <label className={styles.label}>Button label</label>
-                        <input
-                          className={styles.input}
-                          value={slide.cta}
-                          onChange={e => patchSlide(index, { cta: e.target.value })}
-                          placeholder="Shop CCTV Cameras"
-                        />
-                      </div>
-                      <div>
-                        <label className={styles.label}>Button link</label>
-                        <input
-                          className={styles.input}
-                          value={slide.ctaLink}
-                          onChange={e => patchSlide(index, { ctaLink: e.target.value })}
-                          placeholder="/products?category=ip-cameras"
-                        />
-                      </div>
+                    <div>
+                      <label className={styles.label}>Navigation link</label>
+                      <input
+                        className={styles.input}
+                        value={slide.ctaLink}
+                        onChange={e => patchSlide(index, { ctaLink: e.target.value })}
+                        placeholder="/products?category=ip-cameras"
+                      />
+                      <div className={styles.hint}>Clicking the slide opens this page. Leave empty for no link.</div>
                     </div>
                   </div>
 

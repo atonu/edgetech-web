@@ -2,16 +2,24 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { LogOut } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import styles from './account.module.css';
 
 export default function AccountPage() {
   const router = useRouter();
-  const { user, isAuthenticated, isHydrated } = useAuthStore();
+  const { user, isAuthenticated, isHydrated, logout } = useAuthStore();
+  const loggingOut = useRef(false);
+
+  const handleLogout = () => {
+    loggingOut.current = true; // go home, not to the login redirect below
+    logout();
+    router.replace('/');
+  };
 
   useEffect(() => {
-    if (isHydrated && !isAuthenticated) {
+    if (isHydrated && !isAuthenticated && !loggingOut.current) {
       router.replace('/auth/login');
     }
   }, [isHydrated, isAuthenticated, router]);
@@ -53,6 +61,9 @@ export default function AccountPage() {
             <div className={styles.actions}>
               <Link href="/account/orders" className="btn btn-primary">View Orders</Link>
               <Link href="/products" className="btn btn-ghost">Continue Shopping</Link>
+              <button type="button" onClick={handleLogout} className={`btn btn-ghost ${styles.logoutBtn}`}>
+                <LogOut size={16} /> Log out
+              </button>
             </div>
           </div>
         </div>
