@@ -1,5 +1,6 @@
 // src/lib/api.ts
 import axios from 'axios';
+import { stripLocale } from '@/i18n/config';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
@@ -22,10 +23,10 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401 && typeof window !== 'undefined') {
-      const pathname = window.location.pathname;
+      const pathname = stripLocale(window.location.pathname);
       const isProtectedPage = pathname.startsWith('/account') || pathname.startsWith('/admin');
       if (isProtectedPage) {
-        const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
+        const returnTo = encodeURIComponent(pathname + window.location.search);
         window.location.href = `/auth/login?returnTo=${returnTo}`;
       }
     }

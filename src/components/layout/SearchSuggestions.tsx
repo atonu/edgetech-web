@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/i18n/Link';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { Zap } from 'lucide-react';

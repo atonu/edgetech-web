@@ -1,6 +1,6 @@
 'use client';
 import { X, Trash2, ShoppingBag, Package } from 'lucide-react';
-import Link from 'next/link';
+import Link from '@/i18n/Link';
 import Image from 'next/image';
 import { useCartStore } from '@/store/useCartStore';
 import { getImageUrl } from '@/lib/imageUrl';

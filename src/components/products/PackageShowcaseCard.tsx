@@ -1,18 +1,20 @@
 'use client';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/i18n/Link';
 import { ShoppingCart, Zap, Package as PackageIcon } from 'lucide-react';
-import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { PackageDto } from '@/lib/api';
 import { getImageUrl } from '@/lib/imageUrl';
 import { aggregatePackageItems } from '@/lib/packageItems';
+import { useLocale } from '@/i18n/LocaleProvider';
+import { formatTaka } from '@/lib/money';
 import { useCartStore } from '@/store/useCartStore';
 import styles from './PackageShowcaseCard.module.css';
 
-interface Props { pkg: PackageDto; index?: number; maxItems?: number; }
+interface Props { pkg: PackageDto; maxItems?: number; }
 
-export default function PackageShowcaseCard({ pkg, index = 0, maxItems = 3 }: Props) {
+export default function PackageShowcaseCard({ pkg, maxItems = 3 }: Props) {
+  const locale = useLocale();
   const { addPackage } = useCartStore();
 
   const savings = pkg.regularPrice - pkg.packagePrice;
@@ -27,9 +29,7 @@ export default function PackageShowcaseCard({ pkg, index = 0, maxItems = 3 }: Pr
   };
 
   return (
-    <motion.div className={styles.card}
-      initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-      transition={{ duration: 0.25, delay: index * 0.05 }}>
+    <div className={styles.card}>
       <Link href={`/packages/${pkg.id}`} className={styles.imageWrap} aria-label={pkg.name}>
         {pkg.imageUrl ? (
           <Image src={getImageUrl(pkg.imageUrl)!} alt={pkg.name} fill sizes="(max-width: 640px) 100vw, 33vw" className={styles.image} />
@@ -62,8 +62,8 @@ export default function PackageShowcaseCard({ pkg, index = 0, maxItems = 3 }: Pr
         </div>
 
         <div className={styles.priceRow}>
-          <span className={styles.packagePrice}>৳{pkg.packagePrice.toLocaleString()}</span>
-          {savings > 0 && <span className={styles.regularPrice}>৳{pkg.regularPrice.toLocaleString()}</span>}
+          <span className={styles.packagePrice}>{formatTaka(pkg.packagePrice, locale)}</span>
+          {savings > 0 && <span className={styles.regularPrice}>{formatTaka(pkg.regularPrice, locale)}</span>}
         </div>
 
         <div className={styles.footer}>
@@ -75,6 +75,6 @@ export default function PackageShowcaseCard({ pkg, index = 0, maxItems = 3 }: Pr
           </button>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

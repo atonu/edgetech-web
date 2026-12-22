@@ -12,6 +12,7 @@ export default function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       className={styles.floatingBtn}
+      data-hide-with-buy-bar
       aria-label="Chat with EdgeTechBD on WhatsApp"
       title="Chat on WhatsApp (+880 1329-661250)"
     >

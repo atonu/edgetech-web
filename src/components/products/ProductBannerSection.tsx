@@ -1,62 +1,41 @@
 'use client';
 import { usePolicyPage } from '@/hooks/usePolicyPage';
 import { AlertCircle } from 'lucide-react';
+import type { PolicyPageDto } from '@/lib/api';
 import styles from './ProductBannerSection.module.css';
 
 interface ProductBannerSectionProps {
   productNotes?: string | null;
+  /** Loaded on the server, so the text does not pop in later. */
+  initial?: PolicyPageDto | null;
 }
 
-const DEFAULT_PRODUCT_BANNER_ITEMS = [
-  { order: 1, title: 'Express Fast Delivery', body: 'Inside Dhaka 5 Days • Nationwide 10 Days', highlightTitle: 'DELIVERY', highlightText: '🚚' },
-  { order: 2, title: 'Official Brand Warranty', body: '100% Genuine with manufacturer warranty support', highlightTitle: 'WARRANTY', highlightText: '🛡️' },
-  { order: 3, title: '7-10 Days Return & Exchange', body: 'Hassle-free replacement guarantee', highlightTitle: 'EXCHANGE', highlightText: '🔄' },
-];
-
-export default function ProductBannerSection({ productNotes }: ProductBannerSectionProps) {
-  const { page } = usePolicyPage('product-banner');
-
-  const rawSections = page?.sections && page.sections.length > 0 ? page.sections : DEFAULT_PRODUCT_BANNER_ITEMS;
-  const items = [...rawSections].sort((a, b) => a.order - b.order);
-
-  const renderItems = (keyPrefix: string) =>
-    [...items, ...items, ...items].map((item, idx) => (
-      <div key={`${keyPrefix}-${item.order}-${idx}`} className={styles.bannerItem}>
-        {item.highlightText && <span className={styles.itemIcon}>{item.highlightText}</span>}
-        <div className={styles.itemTextGroup}>
-          {item.highlightTitle && <span className={styles.itemTag}>{item.highlightTitle}</span>}
-          <span className={styles.itemTitle}>{item.title}</span>
-          {item.body && (
-            <>
-              <span className={styles.itemDot}>•</span>
-              <span className={styles.itemBody}>{item.body}</span>
-            </>
-          )}
-        </div>
-      </div>
-    ));
+/** Shop promises and notices, edited in Admin > Banners, shown as still text. */
+export default function ProductBannerSection({ productNotes, initial }: ProductBannerSectionProps) {
+  const { page } = usePolicyPage('product-banner', initial ?? undefined);
+  const items = [...(page?.sections ?? [])].sort((a, b) => a.order - b.order);
+  const note = productNotes?.trim();
 
   return (
     <div className={styles.sectionContainer}>
-      {/* Infinite Marquee Loop Banner */}
-      <div className={styles.marqueeWrapper} aria-label="Product Guarantees and Services">
-        <div className={styles.marqueeContainer}>
-          <div className={styles.marqueeTrack}>
-            <div className={styles.marqueeGroup}>{renderItems('first')}</div>
-            <div className={styles.marqueeGroup} aria-hidden="true">{renderItems('second')}</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Dynamic Product Notice (Powered by Admin Product Notes field) */}
-      {productNotes && productNotes.trim().length > 0 && (
+      {note && (
         <div className={styles.dynamicNotice}>
           <AlertCircle size={18} className={styles.noticeIcon} />
-          <div className={styles.noticeContent}>
-            <span className={styles.noticeTitle}>Special Product Note</span>
-            <p className={styles.noticeText}>{productNotes}</p>
-          </div>
+          <p className={styles.noticeText}>{note}</p>
         </div>
+      )}
+      {items.length > 0 && (
+        <ul className={styles.list}>
+          {items.map(item => (
+            <li key={item.id ?? item.order} className={styles.item}>
+              {item.highlightText && <span className={styles.itemIcon} aria-hidden>{item.highlightText}</span>}
+              <div>
+                <strong className={styles.itemTitle}>{item.title}</strong>
+                {item.body && <p className={styles.itemBody}>{item.body}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

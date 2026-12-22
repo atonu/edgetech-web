@@ -44,9 +44,13 @@ interface CartState {
   /** `source` is only for analytics attribution (product_card | product_detail | package_builder). */
   /** Adding never opens the cart drawer; callers show a toast instead. */
   addItem: (product: ProductListDto, quantity?: number, source?: string) => void;
+  /** For "Order now": makes sure the cart holds at least this many, without adding to what is already there. */
+  orderItem: (product: ProductListDto, quantity: number, source: string) => void;
   removeItem: (productId: number) => void;
   updateQuantity: (productId: number, quantity: number) => void;
   addPackage: (pkg: PackageDto, quantity?: number) => void;
+  /** Same as orderItem, for one package. */
+  orderPackage: (pkg: PackageDto) => void;
   removePackage: (packageId: number) => void;
   updatePackageQuantity: (packageId: number, quantity: number) => void;
   clearCart: () => void;
@@ -81,6 +85,10 @@ export const useCartStore = create<CartState>()(
             }]
           }));
         }
+      },
+      orderItem: (product, quantity, source) => {
+        const inCart = get().items.find(i => i.productId === product.id)?.quantity ?? 0;
+        if (quantity > inCart) get().addItem(product, quantity - inCart, source);
       },
       removeItem: (productId) => {
         const removed = get().items.find(i => i.productId === productId);
@@ -122,6 +130,9 @@ export const useCartStore = create<CartState>()(
             }]
           }));
         }
+      },
+      orderPackage: (pkg) => {
+        if (!get().packages.some(p => p.packageId === pkg.id)) get().addPackage(pkg);
       },
       removePackage: (packageId) => set(s => ({ packages: s.packages.filter(p => p.packageId !== packageId) })),
       updatePackageQuantity: (packageId, quantity) => {

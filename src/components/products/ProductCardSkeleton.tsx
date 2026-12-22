@@ -8,14 +8,12 @@ export default function ProductCardSkeleton() {
         <Skeleton height="100%" radius="0" style={{ position: 'absolute', inset: 0 }} />
       </div>
       <div className={styles.info}>
-        <div className={styles.meta}>
-          <Skeleton width="35%" height="0.65rem" />
-          <Skeleton width="25%" height="1rem" radius="4px" />
-        </div>
-        <Skeleton width="90%" height="0.8rem" style={{ marginBottom: 4 }} />
-        <Skeleton width="60%" height="0.8rem" style={{ marginBottom: 6 }} />
-        <Skeleton width="45%" height="0.65rem" style={{ marginBottom: 6 }} />
-        <Skeleton width="40%" height="0.95rem" />
+        <Skeleton width="50%" height="1.1rem" />
+        <Skeleton width="90%" height="0.85rem" />
+        <Skeleton width="60%" height="0.85rem" />
+      </div>
+      <div className={styles.actions}>
+        <Skeleton width="100%" height="44px" radius="var(--radius-sm)" />
       </div>
     </div>
   );

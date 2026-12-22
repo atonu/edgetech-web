@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/i18n/Link';
 import Image from 'next/image';
 import { Mail, Phone, MapPin, MessageCircle, ShieldCheck, Truck, FileCheck } from 'lucide-react';
 import PaymentBanner from '@/components/ui/PaymentBanner';
@@ -73,6 +73,7 @@ export default function Footer() {
               multiline
             />
             <div className={styles.socials}>
+              <a href="https://www.facebook.com/edgetechbangladesh" target="_blank" rel="noopener noreferrer" className={styles.social} aria-label="Facebook"><strong style={{ fontSize: 18, lineHeight: 1 }}>f</strong></a>
               <a href="https://wa.me/8801329661250" target="_blank" rel="noopener noreferrer" className={styles.social} aria-label="WhatsApp"><MessageCircle size={18} /></a>
             </div>
           </div>

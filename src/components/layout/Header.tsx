@@ -1,12 +1,14 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/i18n/Link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/i18n/navigation';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { ShoppingCart, Search, Menu, X, User, LogOut, ChevronDown, Package, Shield, Sun, Moon, ArrowRight, Phone, Home } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { categoriesApi, CategoryDto } from '@/lib/api';
+import { localizePath } from '@/i18n/config';
+import { useLocale, useT } from '@/i18n/LocaleProvider';
 import SearchSuggestions from './SearchSuggestions';
 import styles from './Header.module.css';
 
@@ -14,6 +16,8 @@ type ThemeMode = 'dark' | 'light';
 
 export default function Header() {
   const pathname = usePathname();
+  const locale = useLocale();
+  const t = useT().nav;
   const [scrolled, setScrolled] = useState(false);
   // Phones: both bars slide away while scrolling down and come back on any scroll up.
   const [barsHidden, setBarsHidden] = useState(false);
@@ -170,17 +174,17 @@ export default function Header() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      window.location.href = `/search?q=${encodeURIComponent(searchQuery)}`;
+      window.location.href = localizePath(`/search?q=${encodeURIComponent(searchQuery)}`, locale);
       setSearchOpen(false);
     }
   };
 
   const navLinks = [
-    { href: '/', label: 'Home' },
-    { href: '/products', label: 'All Products' },
-    { href: '/services', label: 'Services' },
-    { href: '/packages', label: 'Packages', packageLink: true },
-    { href: '/package-builder', label: 'Build Your Solution', highlight: true },
+    { href: '/', label: t.home },
+    { href: '/products', label: t.products },
+    { href: '/services', label: t.services },
+    { href: '/packages', label: t.packages, packageLink: true },
+    { href: '/package-builder', label: t.builder, highlight: true },
   ];
 
   const visibleNavLinks = isAdmin
@@ -206,7 +210,7 @@ export default function Header() {
             <Search size={16} aria-hidden />
             <input
               type="search"
-              placeholder="Search products..."
+              placeholder={t.search}
               value={searchQuery}
               onChange={e => { setSearchQuery(e.target.value); setSuggestOpen(true); }}
               onFocus={() => setSuggestOpen(true)}
@@ -241,7 +245,7 @@ export default function Header() {
                 onClick={toggleMegaMenu}
                 aria-expanded={megaMenuOpen === 'categories'}
               >
-                Categories <ChevronDown size={14} className={`${styles.chevron} ${megaMenuOpen === 'categories' ? styles.chevronOpen : ''}`} />
+                {t.categories} <ChevronDown size={14} className={`${styles.chevron} ${megaMenuOpen === 'categories' ? styles.chevronOpen : ''}`} />
               </button>
               {megaMenuOpen === 'categories' && categories.length > 0 && (
                 <div className={styles.megaMenu}>
@@ -358,7 +362,7 @@ export default function Header() {
                 )}
               </div>
             ) : (
-              <Link href="/auth/login" className={`btn btn-primary btn-sm ${styles.desktopLogin}`}>Login</Link>
+              <Link href="/auth/login" className={`btn btn-primary btn-sm ${styles.desktopLogin}`}>{t.login}</Link>
             )}
 
             {/* Mobile menu toggle */}
@@ -391,7 +395,7 @@ export default function Header() {
               </Link>
             ))}
             <div className={styles.mobileCategorySection}>
-              <span className={styles.mobileCategoryHeader}>Categories</span>
+              <span className={styles.mobileCategoryHeader}>{t.categories}</span>
               {orderedCategories.map(cat => {
                 const hasSub = Boolean(cat.subCategories && cat.subCategories.length > 0);
                 const isExpanded = expandedMobileCategories.includes(cat.id);
@@ -453,29 +457,29 @@ export default function Header() {
       </header>
 
       {/* Phone bottom bar: Home, Call, Cart, Account, Theme */}
-      <nav className={`${styles.bottomNav} ${barsHidden && !menuOpen ? styles.bottomNavHidden : ''}`} aria-label="Quick navigation">
+      <nav className={`${styles.bottomNav} ${barsHidden && !menuOpen ? styles.bottomNavHidden : ''}`} aria-label="Quick navigation" data-hide-with-buy-bar>
         <Link href="/" className={`${styles.bottomNavItem} ${pathname === '/' ? styles.bottomNavActive : ''}`}>
-          <Home size={20} /><span>Home</span>
+          <Home size={20} /><span>{t.home}</span>
         </Link>
         <a href="tel:+8801329661250" className={styles.bottomNavItem} aria-label="Call EdgeTechBD at +880 1329-661250">
-          <Phone size={20} /><span>Call</span>
+          <Phone size={20} /><span>{t.call}</span>
         </a>
         <button type="button" onClick={toggleCart} className={styles.bottomNavItem} aria-label="Cart">
           <span className={styles.bottomNavIcon}>
             <ShoppingCart size={20} />
             {mounted && count() > 0 && <span className={styles.cartBadge}>{count()}</span>}
           </span>
-          <span>Cart</span>
+          <span>{t.cart}</span>
         </button>
         <Link
           href={isAuthenticated ? '/account' : '/auth/login'}
           className={`${styles.bottomNavItem} ${pathname.startsWith('/account') || pathname.startsWith('/auth') ? styles.bottomNavActive : ''}`}
         >
-          <User size={20} /><span>{isAuthenticated ? 'Account' : 'Login'}</span>
+          <User size={20} /><span>{isAuthenticated ? t.account : t.login}</span>
         </Link>
         <button type="button" onClick={toggleTheme} className={styles.bottomNavItem} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
           {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-          <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          <span>{theme === 'dark' ? t.light : t.dark}</span>
         </button>
       </nav>
 

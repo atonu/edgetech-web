@@ -1,6 +1,6 @@
 'use client';
 import { useEffect } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from '@/i18n/navigation';
 import { captureClickIds } from '@/lib/adIdentifiers';
 import { trackPageView } from '@/lib/gtm';
 

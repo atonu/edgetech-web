@@ -1,5 +1,22 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
 
+/* Bangla letters. Browsers download these only on pages that contain Bangla text. The taka sign (U+09F3)
+   is left out, so English pages with prices do not load them. */
+@font-face {
+  font-family: 'Hind Siliguri';
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('./fonts/hind-siliguri-400.woff2') format('woff2');
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09F2, U+09F4-09FE, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: 'Hind Siliguri';
+  font-weight: 600 900;
+  font-display: swap;
+  src: url('./fonts/hind-siliguri-700.woff2') format('woff2');
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09F2, U+09F4-09FE, U+200C-200D, U+25CC;
+}
+
 /* ===== DESIGN TOKENS ===== */
 :root {
   /* Colors */
@@ -33,6 +50,13 @@
   --color-warning: #f59e0b;
   --color-error: #ef4444;
   --color-info: #3b82f6;
+  --color-stock: #22c55e;
+  --color-notice: #f59e0b;
+
+  /* Order button: one colour across the shop */
+  --color-buy: #1d4ed8;
+  --color-buy-hover: #2563eb;
+  --color-on-buy: #ffffff;
 
   /* Border radius */
   --radius-xs: 6px;
@@ -53,8 +77,8 @@
   --space-3xl: 64px;
 
   /* Typography */
-  --font-primary: 'Outfit', 'Inter', sans-serif;
-  --font-body: 'Inter', sans-serif;
+  --font-primary: 'Outfit', 'Inter', 'Hind Siliguri', sans-serif;
+  --font-body: 'Inter', 'Hind Siliguri', sans-serif;
 
   /* Shadows */
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
@@ -83,6 +107,8 @@
   --color-accent: #00b8d4;
   --color-accent-warm: #ff6b35;
   --color-gold: #c88400;
+  --color-stock: #15803d;
+  --color-notice: #b45309;
 
   --color-bg: #f5f8fc;
   --color-bg-2: #edf3fa;
@@ -514,4 +540,9 @@ p { line-height: 1.7; }
 /* Phones: leave room under the page for the floating bottom bar. */
 @media (max-width: 768px) {
   body { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+}
+
+/* A phone page with its own Order bar hides the site's bottom bar and floating WhatsApp button. */
+@media (max-width: 768px) {
+  body:has([data-buy-bar]) [data-hide-with-buy-bar] { display: none; }
 }
