@@ -114,7 +114,8 @@ html { scroll-behavior: smooth; font-size: 16px; }
 
 /* ponytail: whole-site 90% scale on desktop, same as the browser's 90% zoom. Sizes are mostly px,
    so this beats touching every rule. Side effect: 100vh min-heights render at 90% of the screen. */
-@media (min-width: 1025px) {
+/* Not on touch screens: there it would shrink 16px fields below 16px and trigger iOS focus zoom. */
+@media (min-width: 1025px) and (pointer: fine) {
   html { zoom: 0.9; }
 }
 
@@ -133,8 +134,9 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 img { max-width: 100%; height: auto; display: block; }
 input, textarea, select { font-family: inherit; }
 /* iOS zooms the page when a field under 16px is focused, and Chrome on iOS doesn't zoom back out,
-   leaving the header and bottom bar cut off. ponytail: !important beats every module's field size. */
-@media (max-width: 768px) {
+   leaving the header and bottom bar cut off. Applies to phones and to any touch screen (iPads,
+   landscape phones). ponytail: !important beats every module's field size. */
+@media (max-width: 768px), (pointer: coarse) {
   input, textarea, select { font-size: 16px !important; }
 }
 
