@@ -30,19 +30,18 @@ export default function PackageProductCard({ pkg, index = 0 }: Props) {
   };
   const handleMouseLeave = () => setTilt({ x: 0, y: 0 });
 
-  // Add to cart → drop the bundle in and take the customer straight to the cart.
+  // Add to cart stays on the page, like products (the drawer opens on desktop only).
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addPackage(pkg, 1, false);
+    addPackage(pkg, 1);
     toast.success(`${pkg.name} added to cart!`);
-    router.push('/cart');
   };
 
   const handleOrderNow = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addPackage(pkg, 1, false);
+    addPackage(pkg, 1);
     router.push('/checkout');
   };
 
@@ -114,7 +113,7 @@ export default function PackageProductCard({ pkg, index = 0 }: Props) {
           {/* Info */}
           <div className={styles.info}>
             <div className={styles.meta}>
-              <span className={styles.brand}>EdgeTech Package</span>
+              <span className={styles.brand}>EdgeTechBD Package</span>
               <span className={styles.category}>
                 {itemCount} product{itemCount === 1 ? '' : 's'} · {unitCount} unit{unitCount === 1 ? '' : 's'}
               </span>

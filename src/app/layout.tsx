@@ -34,7 +34,7 @@ export const metadata: Metadata = {
         url: '/logo.png',
         width: 800,
         height: 800,
-        alt: 'EdgeTech Logo',
+        alt: 'EdgeTechBD Logo',
       },
     ],
     locale: 'en_BD',

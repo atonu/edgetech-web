@@ -1,0 +1,346 @@
+/* Printable invoice. Colors come from the invoice config via --inv-* variables.
+   Always light, whatever the site theme, so the screen matches the PDF/PNG. */
+
+.page {
+  box-sizing: border-box;
+  background: #ffffff;
+  color: var(--inv-text);
+  padding: 44px 48px 36px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  text-align: left;
+}
+
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+}
+
+.small {
+  padding: 28px 28px 24px;
+  font-size: 10.5px;
+  gap: 16px;
+}
+
+/* ---------- Header ---------- */
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.brand {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex: none;
+}
+
+.storeName {
+  font-size: 1.45em;
+  font-weight: 800;
+  color: var(--inv-primary);
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.storeLine {
+  color: var(--inv-muted);
+  font-size: 0.9em;
+}
+
+.titleBlock {
+  text-align: right;
+  flex: none;
+}
+
+.title {
+  font-size: 2.1em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--inv-primary);
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+.metaTable {
+  border-collapse: collapse;
+  margin-left: auto;
+  font-size: 0.92em;
+}
+
+.metaTable th {
+  text-align: right;
+  font-weight: 500;
+  color: var(--inv-muted);
+  padding: 1px 10px 1px 0;
+  white-space: nowrap;
+}
+
+.metaTable td {
+  text-align: right;
+  font-weight: 700;
+  padding: 1px 0;
+  white-space: nowrap;
+}
+
+/* ---------- Parties ---------- */
+
+.parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.party {
+  border: 1px solid var(--inv-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.partyLabel,
+.boxTitle {
+  font-size: 0.78em;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--inv-primary);
+  margin-bottom: 4px;
+}
+
+.partyName {
+  font-weight: 700;
+}
+
+/* ---------- Lines ---------- */
+
+.lines {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.lines thead th {
+  background: var(--inv-head-bg);
+  color: var(--inv-text);
+  font-size: 0.8em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 2px solid var(--inv-primary);
+}
+
+.lines tbody td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--inv-border);
+  vertical-align: top;
+}
+
+.lines .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.lines .idx {
+  width: 28px;
+  color: var(--inv-muted);
+}
+
+.lineName {
+  font-weight: 600;
+}
+
+.lineMeta {
+  color: var(--inv-muted);
+  font-size: 0.86em;
+  margin-top: 1px;
+}
+
+.strong {
+  font-weight: 700;
+}
+
+.empty {
+  text-align: center;
+  color: var(--inv-muted);
+  padding: 18px;
+}
+
+/* ---------- Bottom ---------- */
+
+.bottom {
+  display: grid;
+  grid-template-columns: 1fr 0.9fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.payment {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.box {
+  border: 1px solid var(--inv-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kv span {
+  color: var(--inv-muted);
+}
+
+.noteText {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.totals {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.totals th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--inv-muted);
+  padding: 5px 0;
+}
+
+.totals td {
+  text-align: right;
+  padding: 5px 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.grand th,
+.grand td {
+  border-top: 2px solid var(--inv-primary);
+  padding-top: 9px;
+  font-size: 1.2em;
+  font-weight: 800;
+  color: var(--inv-primary);
+}
+
+.taxRow th,
+.taxRow td {
+  font-size: 0.86em;
+  font-weight: 500;
+  color: var(--inv-muted);
+  padding-top: 2px;
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  margin-top: auto;
+  border-top: 1px solid var(--inv-border);
+  padding-top: 12px;
+  text-align: center;
+  color: var(--inv-muted);
+  font-size: 0.88em;
+}
+
+.terms {
+  margin-bottom: 6px;
+}
+
+.footerText {
+  font-weight: 700;
+  color: var(--inv-primary);
+}
+
+/* ---------- Template: modern (colored band header) ---------- */
+
+.modern .header {
+  background: var(--inv-primary);
+  color: #ffffff;
+  margin: -44px -48px 0;
+  padding: 32px 48px 26px;
+}
+
+.modern.small .header {
+  margin: -28px -28px 0;
+  padding: 22px 28px 18px;
+}
+
+.modern .storeName,
+.modern .title {
+  color: #ffffff;
+}
+
+.modern .storeLine,
+.modern .metaTable th {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.modern .logo {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.modern .lines thead th {
+  background: var(--inv-accent);
+  color: #ffffff;
+  border-bottom: none;
+}
+
+.modern .party,
+.modern .box {
+  border: none;
+  border-left: 3px solid var(--inv-accent);
+  border-radius: 0;
+  background: var(--inv-head-bg);
+}
+
+/* ---------- Template: minimal (no fills, hairlines) ---------- */
+
+.minimal .title {
+  color: var(--inv-text);
+  font-weight: 300;
+  letter-spacing: 0.25em;
+}
+
+.minimal .storeName {
+  color: var(--inv-text);
+}
+
+.minimal .lines thead th {
+  background: transparent;
+  border-bottom: 1px solid var(--inv-text);
+}
+
+.minimal .party,
+.minimal .box {
+  border: none;
+  padding: 0;
+}
+
+.minimal .grand th,
+.minimal .grand td {
+  color: var(--inv-text);
+  border-top: 1px solid var(--inv-text);
+}

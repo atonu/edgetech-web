@@ -6,6 +6,8 @@ import { CheckCircle2, ArrowRight, Package, Star } from 'lucide-react';
 import { motion } from 'framer-motion';
 import PostOrderReviewModal, { PurchasedProductItem } from '@/components/reviews/PostOrderReviewModal';
 import { useCartStore } from '@/store/useCartStore';
+import { ordersApi } from '@/lib/api';
+import ShowInvoiceButton from '@/components/invoice/ShowInvoiceButton';
 import { trackPurchase } from '@/lib/gtm';
 import styles from './success.module.css';
 
@@ -19,6 +21,18 @@ function SuccessContent() {
     : `#ET-${Date.now().toString().slice(-6)}`;
 
   const [reviewItems, setReviewItems] = useState<PurchasedProductItem[]>([]);
+  const [invoiceAccess, setInvoiceAccess] = useState<{ orderNumber: string; token: string } | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('et_invoice_access');
+      if (!raw || !orderNumberParam) return;
+      const access = JSON.parse(raw) as { orderNumber?: string; token?: string };
+      const same = (a?: string) => a?.replace(/^#/, '') === orderNumberParam.replace(/^#/, '');
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage is only readable after mount
+      if (access.token && same(access.orderNumber)) setInvoiceAccess({ orderNumber: access.orderNumber!, token: access.token });
+    } catch {}
+  }, [orderNumberParam]);
   const [showReviewModal, setShowReviewModal] = useState(false);
 
   // Back from SSLCommerz with a validated payment: now it's safe to clear the cart and count the purchase.
@@ -82,6 +96,15 @@ function SuccessContent() {
               : <span className="badge badge-warning">Placed</span>}
           </div>
         </div>
+
+        {invoiceAccess && (
+          <div style={{ margin: '8px 0 16px' }}>
+            <ShowInvoiceButton
+              className="btn btn-outline"
+              loadOrder={() => ordersApi.getInvoiceOrder(invoiceAccess.orderNumber, invoiceAccess.token).then(r => r.data)}
+            />
+          </div>
+        )}
 
         {reviewItems.length > 0 && !showReviewModal && (
           <div style={{ margin: '8px 0 16px' }}>

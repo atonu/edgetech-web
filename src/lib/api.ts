@@ -182,6 +182,7 @@ export interface OrderDto {
   emiBank?: string;
   packages?: OrderPackageDto[];
   services?: OrderServiceDto[];
+  paymentStatus?: 'Pending' | 'Paid' | 'Failed' | 'Cancelled' | 'Refunded';
 }
 
 export interface CustomerInfo {
@@ -497,13 +498,20 @@ export const cartApi = {
 };
 
 export const ordersApi = {
-  place: (data: PlaceOrderRequest) => api.post<{ orderId: number; orderNumber?: string; gatewayUrl?: string }>('/orders', data),
+  place: (data: PlaceOrderRequest) => api.post<{ orderId: number; orderNumber?: string; invoiceToken?: string; gatewayUrl?: string }>('/orders', data),
+  /** The order just placed, for its invoice; works for guests using the token PlaceOrder returned. */
+  getInvoiceOrder: (orderNumber: string, token: string) => api.get<OrderDto>('/orders/invoice', { params: { orderNumber, token } }),
   getMyOrders: () => api.get<OrderDto[]>('/orders'),
   getOrder: (id: number) => api.get<OrderDto>(`/orders/${id}`),
   getAllOrders: (params?: Record<string, unknown>) => api.get<PagedResult<OrderDto>>('/orders/all', { params }),
   updateStatus: (id: number, status: string) => api.put(`/orders/${id}/status`, { status }),
   updateAdmin: (id: number, status: string, notes?: string, adminNotes?: string, emiCompletedMonths?: number, emiTenureMonths?: number) =>
     api.put(`/orders/${id}/admin`, { status, notes, adminNotes, emiCompletedMonths, emiTenureMonths }),
+};
+
+export const invoiceSettingsApi = {
+  get: () => api.get<{ config: Record<string, unknown>; updatedAt?: string | null }>('/invoice-settings'),
+  update: (config: Record<string, unknown>) => api.put<{ config: Record<string, unknown>; updatedAt?: string | null }>('/invoice-settings', { config }),
 };
 
 export const recentlyViewedApi = {

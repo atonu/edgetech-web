@@ -78,7 +78,7 @@ export default function LoginPage() {
             <Shield size={28} />
           </div>
           <h1>Welcome Back</h1>
-          <p className="text-muted">Sign in to your EdgeTech account</p>
+          <p className="text-muted">Sign in to your EdgeTechBD account</p>
         </div>
 
         <Suspense fallback={<div className="flex justify-center p-8"><Spinner size={24} /></div>}>

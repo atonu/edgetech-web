@@ -42,11 +42,11 @@ interface CartState {
   packages: CartPackage[];
   isOpen: boolean;
   /** `source` is only for analytics attribution (product_card | product_detail | package_builder). */
-  /** openDrawer: false when the caller navigates away right after (Order Now → checkout, → cart page). */
-  addItem: (product: ProductListDto, quantity?: number, source?: string, openDrawer?: boolean) => void;
+  /** Adding never opens the cart drawer; callers show a toast instead. */
+  addItem: (product: ProductListDto, quantity?: number, source?: string) => void;
   removeItem: (productId: number) => void;
   updateQuantity: (productId: number, quantity: number) => void;
-  addPackage: (pkg: PackageDto, quantity?: number, openDrawer?: boolean) => void;
+  addPackage: (pkg: PackageDto, quantity?: number) => void;
   removePackage: (packageId: number) => void;
   updatePackageQuantity: (packageId: number, quantity: number) => void;
   clearCart: () => void;
@@ -60,7 +60,6 @@ interface CartState {
 const packageUnitCount = (p: CartPackage) => p.items.reduce((sum, i) => sum + i.quantity, 0) * p.quantity;
 
 // On phones the drawer covers the whole screen, so adding an item only shows the toast.
-const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches;
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -68,7 +67,7 @@ export const useCartStore = create<CartState>()(
       items: [],
       packages: [],
       isOpen: false,
-      addItem: (product, quantity = 1, source = 'unknown', openDrawer = true) => {
+      addItem: (product, quantity = 1, source = 'unknown') => {
         trackAddToCart([itemFromProduct(product, quantity)], source);
         const existing = get().items.find(i => i.productId === product.id);
         if (existing) {
@@ -82,7 +81,6 @@ export const useCartStore = create<CartState>()(
             }]
           }));
         }
-        if (openDrawer && !isPhone()) set({ isOpen: true });
       },
       removeItem: (productId) => {
         const removed = get().items.find(i => i.productId === productId);
@@ -100,7 +98,7 @@ export const useCartStore = create<CartState>()(
         }
         set(s => ({ items: s.items.map(i => i.productId === productId ? { ...i, quantity } : i) }));
       },
-      addPackage: (pkg, quantity = 1, openDrawer = true) => {
+      addPackage: (pkg, quantity = 1) => {
         const existing = get().packages.find(p => p.packageId === pkg.id);
         if (existing) {
           set(s => ({ packages: s.packages.map(p => p.packageId === pkg.id ? { ...p, quantity: p.quantity + quantity } : p) }));
@@ -124,7 +122,6 @@ export const useCartStore = create<CartState>()(
             }]
           }));
         }
-        if (openDrawer && !isPhone()) set({ isOpen: true });
       },
       removePackage: (packageId) => set(s => ({ packages: s.packages.filter(p => p.packageId !== packageId) })),
       updatePackageQuantity: (packageId, quantity) => {

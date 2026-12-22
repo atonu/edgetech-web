@@ -424,7 +424,7 @@ export default function HomePage() {
             <div className="section-header">
               <div>
                 <span className="section-label"><Package size={14} /> Ready-Made Security Bundles</span>
-                <h2>EdgeTech CCTV Packages</h2>
+                <h2>EdgeTechBD CCTV Packages</h2>
               </div>
               <Link href="/packages" className="btn btn-ghost btn-sm">
                 View All <ChevronRight size={16} />

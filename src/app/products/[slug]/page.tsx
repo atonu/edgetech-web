@@ -106,7 +106,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
       isFeatured: product.isFeatured, categoryName: product.categoryName,
       brandName: product.brandName,
     };
-    addItem(listDto, quantity, 'product_detail_order_now', false);
+    addItem(listDto, quantity, 'product_detail_order_now');
     router.push('/checkout');
   };
 

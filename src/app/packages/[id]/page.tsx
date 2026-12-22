@@ -3,7 +3,6 @@
 import { use, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowLeft, Check, ChevronRight, Package as PackageIcon, ShoppingCart, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PackageDto, packagesApi } from '@/lib/api';
@@ -15,7 +14,6 @@ import styles from './package-detail.module.css';
 
 export default function PackageDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const router = useRouter();
   const [pkg, setPkg] = useState<PackageDto | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -33,9 +31,8 @@ export default function PackageDetailPage({ params }: { params: Promise<{ id: st
 
   const addToCart = () => {
     if (!pkg) return;
-    addPackage(pkg, 1, false);
+    addPackage(pkg, 1);
     toast.success(`${pkg.name} added to cart!`);
-    router.push('/cart');
   };
 
   if (loading) {

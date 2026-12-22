@@ -38,6 +38,7 @@ import PackageManager from '@/components/admin/PackageManager';
 import BannersAdminManager from '@/components/admin/BannersAdminManager';
 import HappyCustomersAdminManager from '@/components/admin/HappyCustomersAdminManager';
 import FlashSaleAdminManager from '@/components/admin/FlashSaleAdminManager';
+import InvoiceSettingsManager from '@/components/admin/InvoiceSettingsManager';
 import {
   Badge,
   Button,
@@ -59,6 +60,8 @@ import {
   TH,
 } from '@/components/ui/shadcn';
 import { Skeleton } from '@/components/ui/Skeleton';
+import OrderDetailPanel from '@/components/orders/OrderDetailPanel';
+import ShowInvoiceButton from '@/components/invoice/ShowInvoiceButton';
 import { usePageWithReset } from '@/hooks/usePageWithReset';
 import { useAuthStore } from '@/store/useAuthStore';
 import styles from './admin.module.css';
@@ -67,7 +70,7 @@ const ADMIN_PAGE_SIZE = 10;
 
 type DeleteTarget = { type: 'product' | 'category' | 'brand' | 'service' | 'group' | 'user' | 'feedback'; id: number | string; label: string };
 
-type TabKey = 'products' | 'categories' | 'brands' | 'services' | 'orders' | 'groups' | 'packages' | 'users' | 'feedbacks' | 'banners' | 'customers' | 'flashSale';
+type TabKey = 'products' | 'categories' | 'brands' | 'services' | 'orders' | 'groups' | 'packages' | 'users' | 'feedbacks' | 'banners' | 'customers' | 'flashSale' | 'invoices';
 
 const ORDER_STATUSES = ['Placed', 'Verified', 'InProgress', 'Done', 'Cancelled'] as const;
 const FEEDBACK_STATUSES = ['New', 'InProgress', 'Resolved', 'Archived'] as const;
@@ -1273,6 +1276,7 @@ export default function AdminPage() {
               { key: 'banners', label: 'Banners' },
               { key: 'customers', label: 'Happy Customers' },
               { key: 'flashSale', label: 'Flash Sale' },
+              { key: 'invoices', label: 'Invoices' },
             ].map(t => (
               <TabsTrigger key={t.key} active={tab === t.key} onClick={() => setTab(t.key as TabKey)}>
                 {t.label}
@@ -2185,6 +2189,7 @@ export default function AdminPage() {
         {tab === 'flashSale' && (
           <FlashSaleAdminManager />
         )}
+        {tab === 'invoices' && <InvoiceSettingsManager />}
       </div>
 
       {selectedFeedback && (
@@ -2394,12 +2399,8 @@ function OrderRow({
   const createdDate = order.createdAt ? new Date(order.createdAt) : null;
 
   const lineItems = order.items ?? [];
-  const unitCount = lineItems.reduce((sum, i) => sum + i.quantity, 0);
-  const itemsSubtotal = lineItems.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
   const orderPackages = order.packages ?? [];
-  const packagesSubtotal = orderPackages.reduce((sum, p) => sum + p.packagePrice * p.quantity, 0);
   const orderServices = order.services ?? [];
-  const servicesSubtotal = orderServices.reduce((sum, service) => sum + service.unitPrice * service.quantity, 0);
   const orderLineCount = lineItems.length + orderPackages.length + orderServices.length;
 
   return (
@@ -2523,200 +2524,16 @@ function OrderRow({
         >
           Save
         </Button>
+        <div style={{ marginTop: 8 }}>
+          <ShowInvoiceButton order={order} label="Invoice" />
+        </div>
       </TD>
     </tr>
 
     {expanded && (
       <tr className={styles.detailRow}>
         <TD colSpan={7}>
-          <div className={styles.detailPanel}>
-            {/* Ordered products */}
-            <div className={styles.detailMain}>
-              <div className={styles.detailHeading}>
-                Ordered Products
-                <span className={styles.detailCount}>
-                  {lineItems.length} product{lineItems.length === 1 ? '' : 's'} · {unitCount} unit{unitCount === 1 ? '' : 's'}
-                </span>
-              </div>
-
-              {lineItems.length === 0 ? (
-                <div className={styles.detailEmpty}>No line items were recorded for this order.</div>
-              ) : (
-                <table className={styles.itemsTable}>
-                  <thead>
-                    <tr>
-                      <th>Product</th>
-                      <th className={styles.numCol}>Unit Price</th>
-                      <th className={styles.numCol}>Qty</th>
-                      <th className={styles.numCol}>Line Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lineItems.map(item => (
-                      <tr key={item.id}>
-                        <td>
-                          <div className={styles.itemCell}>
-                            {item.imageUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element -- tiny admin table thumbnail, not worth next/image config here
-                              <img src={item.imageUrl} alt="" className={styles.itemThumb} />
-                            ) : (
-                              <div className={styles.itemThumbPlaceholder}><Package size={15} /></div>
-                            )}
-                            <div>
-                              <div className={styles.itemName}>{item.productName}</div>
-                              <div className={styles.itemMeta}>Product ID: {item.productId}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className={styles.numCol}>৳{item.unitPrice.toLocaleString()}</td>
-                        <td className={styles.numCol}>×{item.quantity}</td>
-                        <td className={`${styles.numCol} ${styles.lineTotal}`}>
-                          ৳{(item.unitPrice * item.quantity).toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <td colSpan={3} className={styles.numCol}>Items subtotal</td>
-                      <td className={styles.numCol}>৳{itemsSubtotal.toLocaleString()}</td>
-                    </tr>
-                    <tr className={styles.grandTotalRow}>
-                      <td colSpan={3} className={styles.numCol}>Order total</td>
-                      <td className={styles.numCol}>৳{order.totalAmount.toLocaleString()}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              )}
-
-              {orderPackages.length > 0 && (
-                <div style={{ marginTop: lineItems.length > 0 ? 20 : 0 }}>
-                  <div className={styles.detailHeading}>
-                    Packages
-                    <span className={styles.detailCount}>{orderPackages.length} bundle{orderPackages.length === 1 ? '' : 's'}</span>
-                  </div>
-                  {orderPackages.map((pkg, pi) => (
-                    <div key={`op-${pi}`} style={{ padding: '10px 0', borderBottom: '1px solid var(--color-glass-border)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline' }}>
-                        <strong>{pkg.name}{pkg.quantity > 1 ? ` ×${pkg.quantity}` : ''}</strong>
-                        <span className={styles.lineTotal}>
-                          ৳{(pkg.packagePrice * pkg.quantity).toLocaleString()}
-                          {pkg.regularPrice > pkg.packagePrice && (
-                            <span className={styles.muted} style={{ marginLeft: 6, textDecoration: 'line-through', fontWeight: 400 }}>
-                              ৳{(pkg.regularPrice * pkg.quantity).toLocaleString()}
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                      <div className={styles.itemMeta}>
-                        {pkg.items.map(i => `${i.productName}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {orderServices.length > 0 && (
-                <div style={{ marginTop: lineItems.length > 0 || orderPackages.length > 0 ? 20 : 0 }}>
-                  <div className={styles.detailHeading}>
-                    Services
-                    <span className={styles.detailCount}>{orderServices.length} service{orderServices.length === 1 ? '' : 's'}</span>
-                  </div>
-                  {orderServices.map((service, index) => (
-                    <div key={`os-${service.serviceId}-${index}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--color-glass-border)' }}>
-                      <div>
-                        <strong>{service.name}</strong>
-                        <div className={styles.itemMeta}>{service.isPerUnit ? `${service.quantity} unit${service.quantity === 1 ? '' : 's'} × ৳${service.unitPrice.toLocaleString()}` : 'Fixed price'}</div>
-                      </div>
-                      <span className={styles.lineTotal}>৳{(service.unitPrice * service.quantity).toLocaleString()}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {(lineItems.length > 0 || orderPackages.length > 0 || orderServices.length > 0)
-                && Math.round(itemsSubtotal + packagesSubtotal + servicesSubtotal + (order.codCharge ?? 0)) !== Math.round(order.totalAmount) && (
-                <div className={styles.detailWarn}>
-                  Order line subtotal does not match the recorded order total. A price may have
-                  changed after this order was placed.
-                </div>
-              )}
-            </div>
-
-            {/* Everything else about the order */}
-            <aside className={styles.detailSide}>
-              <div className={styles.detailCard}>
-                <div className={styles.detailCardTitle}>Customer</div>
-                <div className={styles.detailKv}><span>Name</span><strong>{order.customer?.fullName || order.shippingAddress?.fullName || '—'}</strong></div>
-                <div className={styles.detailKv}><span>Email</span><strong>{order.customer?.email || '—'}</strong></div>
-                <div className={styles.detailKv}><span>Phone</span><strong>{order.customer?.phone || order.shippingAddress?.phone || '—'}</strong></div>
-              </div>
-
-              <div className={styles.detailCard}>
-                <div className={styles.detailCardTitle}>Delivery Address</div>
-                <div className={styles.detailAddress}>
-                  <div><strong>{order.shippingAddress?.fullName || '—'}</strong></div>
-                  <div>{order.shippingAddress?.address || '—'}</div>
-                  <div>
-                    {[order.shippingAddress?.city, order.shippingAddress?.state, order.shippingAddress?.postalCode]
-                      .filter(Boolean).join(', ') || '—'}
-                  </div>
-                  <div>{order.shippingAddress?.country}</div>
-                </div>
-                <div className={styles.detailKv} style={{ marginTop: 6 }}>
-                  <span>Est. delivery</span>
-                  <strong>
-                    {order.shippingAddress?.city?.toLowerCase().includes('dhaka')
-                      ? 'Inside Dhaka — 5 working days'
-                      : 'Outside Dhaka — 10 working days'}
-                  </strong>
-                </div>
-              </div>
-
-              <div className={styles.detailCard}>
-                <div className={styles.detailCardTitle}>Payment</div>
-                <div className={styles.detailKv}><span>Method</span><strong>{order.paymentMethod ? order.paymentMethod.toUpperCase() : '—'}</strong></div>
-                {(order.codCharge ?? 0) > 0 && (
-                  <div className={styles.detailKv}><span>COD charge (1%)</span><strong>৳{order.codCharge!.toLocaleString()}</strong></div>
-                )}
-                <div className={styles.detailKv}><span>Status</span><strong>{order.status}</strong></div>
-                {isEmi ? (
-                  <>
-                    <div className={styles.detailKv}><span>EMI bank</span><strong>{order.emiBank || '—'}</strong></div>
-                    <div className={styles.detailKv}><span>Tenure</span><strong>{order.emiTenureMonths ?? emiTenure} months</strong></div>
-                    <div className={styles.detailKv}><span>Monthly</span><strong>৳{(order.emiMonthlyAmount ?? 0).toLocaleString()}</strong></div>
-                    <div className={styles.detailKv}><span>Installments paid</span><strong>{order.emiCompletedMonths ?? 0} of {order.emiTenureMonths ?? emiTenure}</strong></div>
-                    <div className={styles.detailKv}>
-                      <span>Outstanding</span>
-                      <strong>
-                        ৳{Math.max(0, ((order.emiTenureMonths ?? emiTenure) - (order.emiCompletedMonths ?? 0)) * (order.emiMonthlyAmount ?? 0)).toLocaleString()}
-                      </strong>
-                    </div>
-                  </>
-                ) : (
-                  <div className={styles.detailKv}><span>Plan</span><strong>Full payment</strong></div>
-                )}
-              </div>
-
-              <div className={styles.detailCard}>
-                <div className={styles.detailCardTitle}>Notes</div>
-                <div className={styles.detailKv} style={{ display: 'block' }}>
-                  <span style={{ display: 'block', marginBottom: 2 }}>Customer note</span>
-                  <div className={styles.detailNoteText}>{order.notes || 'None provided.'}</div>
-                </div>
-                <div className={styles.detailKv} style={{ display: 'block', marginTop: 8 }}>
-                  <span style={{ display: 'block', marginBottom: 2 }}>Saved admin note</span>
-                  <div className={styles.detailNoteText}>{order.adminNotes || 'None saved yet.'}</div>
-                </div>
-                {createdDate && (
-                  <div className={styles.detailKv} style={{ marginTop: 8 }}>
-                    <span>Placed</span>
-                    <strong>{createdDate.toLocaleString()}</strong>
-                  </div>
-                )}
-              </div>
-            </aside>
-          </div>
+          <OrderDetailPanel order={order} />
         </TD>
       </tr>
     )}

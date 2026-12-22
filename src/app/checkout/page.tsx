@@ -189,6 +189,12 @@ function CheckoutContent() {
       });
 
       const orderNumber = res.data?.orderNumber;
+      // Lets the confirmation page open this order's invoice, guest checkouts included.
+      if (orderNumber && res.data?.invoiceToken) {
+        try {
+          sessionStorage.setItem('et_invoice_access', JSON.stringify({ orderNumber, token: res.data.invoiceToken }));
+        } catch {}
+      }
       const purchase = {
         transactionId: orderNumber || `ET-${res.data?.orderId}`,
         items: purchasedItems,
@@ -474,7 +480,7 @@ function CheckoutContent() {
                     onChange={e => setAgreedToTerms(e.target.checked)}
                   />
                   <label htmlFor="checkout-terms-checkbox" className={styles.agreementLabel}>
-                    I have read and agree to EdgeTech&apos;s{' '}
+                    I have read and agree to EdgeTechBD&apos;s{' '}
                     <Link href="/terms" target="_blank" className={styles.agreementLink}>
                       Terms & Conditions
                     </Link>

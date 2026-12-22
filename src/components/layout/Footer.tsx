@@ -60,7 +60,7 @@ export default function Footer() {
           <div className={styles.brand}>
             <Link href="/" className={styles.logo}>
               <div className={styles.logoIcon}>
-                <Image src="/logo.png" alt="EdgeTech Logo" width={38} height={38} className={styles.logoImage} />
+                <Image src="/logo.png" alt="EdgeTechBD Logo" width={38} height={38} className={styles.logoImage} />
               </div>
               <span>Edge<span className={styles.accent}>Tech</span>BD</span>
             </Link>

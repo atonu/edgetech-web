@@ -61,7 +61,7 @@ export default function RegisterPage() {
         <div className={styles.authHeader}>
           <div className={styles.authLogo}><Shield size={28} /></div>
           <h1>Create Account</h1>
-          <p className="text-muted">Join EdgeTech for the best security deals</p>
+          <p className="text-muted">Join EdgeTechBD for the best security deals</p>
         </div>
 
         <form onSubmit={handleSubmit} className={styles.form}>

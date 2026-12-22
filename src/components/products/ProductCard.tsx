@@ -40,7 +40,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
     e.preventDefault();
     e.stopPropagation();
     if (!canOrder) return;
-    addItem(product, 1, 'product_card_order_now', false);
+    addItem(product, 1, 'product_card_order_now');
     router.push('/checkout');
   };
 

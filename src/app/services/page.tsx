@@ -41,9 +41,9 @@ export default function ServicesPage() {
     <main className={styles.page}>
       <div className="container">
         <div className={styles.heading}>
-          <span className="section-label"><Wrench size={14} /> EdgeTech Services</span>
+          <span className="section-label"><Wrench size={14} /> EdgeTechBD Services</span>
           <h1>Services built around <span className="gradient-text">your needs</span></h1>
-          <p>Expert support and installation services from the EdgeTech team.</p>
+          <p>Expert support and installation services from the EdgeTechBD team.</p>
         </div>
 
         {loading ? (

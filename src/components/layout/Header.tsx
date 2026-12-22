@@ -194,7 +194,7 @@ export default function Header() {
           {/* Logo */}
           <Link href="/" className={styles.logo}>
             <div className={styles.logoIcon}>
-              <Image src="/logo.png" alt="EdgeTech Logo" width={38} height={38} className={styles.logoImage} />
+              <Image src="/logo.png" alt="EdgeTechBD Logo" width={38} height={38} className={styles.logoImage} />
             </div>
             <span className={styles.logoText}>
               Edge<span className={styles.logoAccent}>Tech</span>BD
@@ -294,7 +294,7 @@ export default function Header() {
 
           {/* Actions */}
           <div className={styles.actions}>
-            <a className={styles.callLink} href="tel:+8801329661250" aria-label="Call EdgeTech at +880 1329-661250">
+            <a className={styles.callLink} href="tel:+8801329661250" aria-label="Call EdgeTechBD at +880 1329-661250">
               <Phone size={18} />
               <span>+880 1329-661250</span>
             </a>
@@ -457,7 +457,7 @@ export default function Header() {
         <Link href="/" className={`${styles.bottomNavItem} ${pathname === '/' ? styles.bottomNavActive : ''}`}>
           <Home size={20} /><span>Home</span>
         </Link>
-        <a href="tel:+8801329661250" className={styles.bottomNavItem} aria-label="Call EdgeTech at +880 1329-661250">
+        <a href="tel:+8801329661250" className={styles.bottomNavItem} aria-label="Call EdgeTechBD at +880 1329-661250">
           <Phone size={20} /><span>Call</span>
         </a>
         <button type="button" onClick={toggleCart} className={styles.bottomNavItem} aria-label="Cart">

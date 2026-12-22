@@ -1,0 +1,104 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.6);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 900px;
+  background: var(--bg-primary, #fff);
+  color: var(--text-primary, #0f172a);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--card-border, #e2e8f0);
+  background: var(--bg-primary, #fff);
+}
+
+.toolbarTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.toolbarActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbarActions :global(.btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.close {
+  background: none;
+  border: none;
+  padding: 6px;
+  cursor: pointer;
+  color: inherit;
+  border-radius: 6px;
+  display: inline-flex;
+}
+
+.close:hover {
+  background: var(--bg-secondary, #f1f5f9);
+}
+
+.body {
+  padding: 16px;
+  background: var(--bg-secondary, #f1f5f9);
+}
+
+.message {
+  padding: 40px 12px;
+  text-align: center;
+}
+
+.scaleBox {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.scaleInner {
+  transform-origin: top left;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.12);
+}
+
+@media (max-width: 640px) {
+  .overlay {
+    padding: 0;
+  }
+
+  .dialog {
+    border-radius: 0;
+    min-height: 100%;
+  }
+
+  .body {
+    padding: 8px;
+  }
+}

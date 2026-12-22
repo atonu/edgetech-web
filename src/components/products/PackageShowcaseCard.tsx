@@ -1,7 +1,6 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ShoppingCart, Zap, Package as PackageIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -14,7 +13,6 @@ import styles from './PackageShowcaseCard.module.css';
 interface Props { pkg: PackageDto; index?: number; maxItems?: number; }
 
 export default function PackageShowcaseCard({ pkg, index = 0, maxItems = 3 }: Props) {
-  const router = useRouter();
   const { addPackage } = useCartStore();
 
   const savings = pkg.regularPrice - pkg.packagePrice;
@@ -24,9 +22,8 @@ export default function PackageShowcaseCard({ pkg, index = 0, maxItems = 3 }: Pr
   const remaining = uniqueItems.length - shownItems.length;
 
   const handleAdd = () => {
-    addPackage(pkg, 1, false);
+    addPackage(pkg, 1);
     toast.success(`${pkg.name} added to cart!`);
-    router.push('/cart');
   };
 
   return (

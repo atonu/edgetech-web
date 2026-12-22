@@ -2,17 +2,65 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { OrderDto, ordersApi } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { Skeleton } from '@/components/ui/Skeleton';
+import OrderDetailPanel from '@/components/orders/OrderDetailPanel';
+import ShowInvoiceButton from '@/components/invoice/ShowInvoiceButton';
 import styles from '../account.module.css';
+
+function formatOrderNumber(order: OrderDto) {
+  return order.orderNumber
+    ? (order.orderNumber.startsWith('#') ? order.orderNumber : `#${order.orderNumber}`)
+    : `#ET-${String(order.id).padStart(6, '0')}`;
+}
+
+function summarizeLines(order: OrderDto) {
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  return [
+    order.items?.length ? plural(order.items.length, 'item') : null,
+    order.packages?.length ? plural(order.packages.length, 'package') : null,
+    order.services?.length ? plural(order.services.length, 'service') : null,
+  ].filter(Boolean).join(', ') || '—';
+}
+
+function PaymentCell({ order }: { order: OrderDto }) {
+  const isEmi = order.isEmi || order.paymentMethod?.toLowerCase() === 'emi';
+  if (!isEmi) {
+    return (
+      <span style={{ textTransform: 'capitalize', fontSize: '0.85rem' }}>
+        {order.paymentMethod ? (order.paymentMethod === 'cod' ? 'Cash on Delivery' : order.paymentMethod) : 'Standard'}
+      </span>
+    );
+  }
+  const totalTenure = order.emiTenureMonths || 12;
+  const completed = order.emiCompletedMonths || 0;
+  const pct = Math.min(100, Math.round((completed / totalTenure) * 100));
+  return (
+    <div className={styles.emiTracker}>
+      <div className={styles.emiProgressHeader}>
+        <span className={styles.emiBadge}>EMI: {completed}/{totalTenure} Paid</span>
+        <span>{pct}%</span>
+      </div>
+      <div className={styles.progressBarTrack}>
+        <div className={styles.progressBarFill} style={{ width: `${pct}%` }} />
+      </div>
+      <div className={styles.emiMonthlyText}>
+        {order.emiMonthlyAmount ? `৳${order.emiMonthlyAmount.toLocaleString()}/mo` : ''} {order.emiBank ? `• ${order.emiBank}` : ''}
+      </div>
+    </div>
+  );
+}
 
 export default function AccountOrdersPage() {
   const router = useRouter();
   const { isAuthenticated, isHydrated } = useAuthStore();
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const toggle = (id: number) => setExpandedId(cur => (cur === id ? null : id));
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -76,70 +124,90 @@ export default function AccountOrdersPage() {
               </div>
             </>
           ) : (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Order</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                    <th>Payment / EMI Progress</th>
-                    <th>Total</th>
-                    <th>Items</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.map(order => {
-                    const isEmi = order.isEmi || order.paymentMethod?.toLowerCase() === 'emi';
-                    const totalTenure = order.emiTenureMonths || 12;
-                    const completed = order.emiCompletedMonths || 0;
-                    const pct = Math.min(100, Math.round((completed / totalTenure) * 100));
-
-                    return (
-                      <tr key={order.id}>
-                        <td>
-                          <strong>
-                            {order.orderNumber
-                              ? (order.orderNumber.startsWith('#') ? order.orderNumber : `#${order.orderNumber}`)
-                              : `#ET-${String(order.id).padStart(6, '0')}`}
-                          </strong>
-                        </td>
-                        <td>{new Date(order.createdAt).toLocaleDateString()}</td>
-                        <td><span className={styles.badge}>{order.status}</span></td>
-                        <td>
-                          {isEmi ? (
-                            <div className={styles.emiTracker}>
-                              <div className={styles.emiProgressHeader}>
-                                <span className={styles.emiBadge}>EMI: {completed}/{totalTenure} Paid</span>
-                                <span>{pct}%</span>
+            <>
+              <div className={`${styles.tableWrap} ${styles.ordersTable}`}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Order</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th>Payment / EMI Progress</th>
+                      <th>Total</th>
+                      <th>Items</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.map(order => {
+                      const open = expandedId === order.id;
+                      return (
+                        <Fragment key={order.id}>
+                          <tr>
+                            <td>
+                              <button type="button" className={styles.orderToggle} onClick={() => toggle(order.id)} aria-expanded={open}>
+                                {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                <strong>{formatOrderNumber(order)}</strong>
+                              </button>
+                            </td>
+                            <td>{new Date(order.createdAt).toLocaleDateString()}</td>
+                            <td><span className={styles.badge}>{order.status}</span></td>
+                            <td><PaymentCell order={order} /></td>
+                            <td><strong>৳{order.totalAmount.toLocaleString()}</strong></td>
+                            <td>
+                              <button type="button" className={styles.linkButton} onClick={() => toggle(order.id)}>
+                                {summarizeLines(order)} · {open ? 'hide' : 'view'} details
+                              </button>
+                              <div style={{ marginTop: 6 }}>
+                                <ShowInvoiceButton order={order} />
                               </div>
-                              <div className={styles.progressBarTrack}>
-                                <div className={styles.progressBarFill} style={{ width: `${pct}%` }} />
-                              </div>
-                              <div className={styles.emiMonthlyText}>
-                                {order.emiMonthlyAmount ? `৳${order.emiMonthlyAmount.toLocaleString()}/mo` : ''} {order.emiBank ? `• ${order.emiBank}` : ''}
-                              </div>
-                            </div>
-                          ) : (
-                            <span style={{ textTransform: 'capitalize', fontSize: '0.85rem' }}>
-                              {order.paymentMethod ? (order.paymentMethod === 'cod' ? 'Cash on Delivery' : order.paymentMethod) : 'Standard'}
-                            </span>
+                            </td>
+                          </tr>
+                          {open && (
+                            <tr className={styles.detailRow}>
+                              <td colSpan={6}><OrderDetailPanel order={order} showAdminNote={false} showSide={false} /></td>
+                            </tr>
                           )}
-                        </td>
-                        <td><strong>৳{order.totalAmount.toLocaleString()}</strong></td>
-                        <td>
-                          {[
-                            order.items.length ? `${order.items.length} item${order.items.length === 1 ? '' : 's'}` : null,
-                            order.packages?.length ? `${order.packages.length} package${order.packages.length === 1 ? '' : 's'}` : null,
-                            order.services?.length ? `${order.services.length} service${order.services.length === 1 ? '' : 's'}` : null,
-                          ].filter(Boolean).join(', ') || '—'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <ul className={styles.orderCards}>
+                {orders.map(order => {
+                  const open = expandedId === order.id;
+                  return (
+                    <li key={order.id} className={styles.orderCard}>
+                      <div className={styles.orderCardTop}>
+                        <strong>{formatOrderNumber(order)}</strong>
+                        <span className={styles.badge}>{order.status}</span>
+                      </div>
+                      <div className={styles.orderCardMeta}>
+                        <span>{new Date(order.createdAt).toLocaleDateString()}</span>
+                        <strong>৳{order.totalAmount.toLocaleString()}</strong>
+                      </div>
+                      <div className={styles.muted} style={{ fontSize: '0.8rem' }}>{summarizeLines(order)}</div>
+                      <button
+                        type="button"
+                        className={styles.orderCardToggle}
+                        onClick={() => toggle(order.id)}
+                        aria-expanded={open}
+                      >
+                        {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                        {open ? 'Hide details' : 'View details'}
+                      </button>
+                      <ShowInvoiceButton order={order} className={`btn btn-outline btn-sm ${styles.orderCardInvoice}`} />
+                      {open && (
+                        <div className={styles.orderCardDetail}>
+                          <OrderDetailPanel order={order} showAdminNote={false} showSide={false} />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
         </div>
       </div>

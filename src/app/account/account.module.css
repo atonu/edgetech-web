@@ -13,8 +13,8 @@
 }
 
 .card {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
+  background: var(--color-surface);
+  border: 1px solid var(--color-glass-border);
   border-radius: 14px;
   padding: 1rem;
 }
@@ -22,12 +22,12 @@
 .label {
   display: block;
   font-size: 0.85rem;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
 }
 
 .value {
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text);
 }
 
 .row {
@@ -55,7 +55,7 @@
 
 .table th,
 .table td {
-  border-bottom: 1px solid var(--card-border);
+  border-bottom: 1px solid var(--color-glass-border);
   padding: 0.6rem 0.45rem;
   text-align: left;
 }
@@ -64,8 +64,8 @@
   display: inline-block;
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
-  border: 1px solid var(--card-border);
-  background: var(--bg-secondary);
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-surface-2);
   font-size: 0.78rem;
 }
 
@@ -76,7 +76,7 @@
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
   background: rgba(37, 99, 235, 0.1);
-  color: var(--primary);
+  color: var(--color-primary);
   border: 1px solid rgba(37, 99, 235, 0.25);
   font-size: 0.78rem;
   font-weight: 700;
@@ -94,16 +94,16 @@
   justify-content: space-between;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text);
 }
 
 .progressBarTrack {
   width: 100%;
   height: 6px;
-  background: var(--bg-secondary);
+  background: var(--color-surface-2);
   border-radius: 999px;
   overflow: hidden;
-  border: 1px solid var(--card-border);
+  border: 1px solid var(--color-glass-border);
 }
 
 .progressBarFill {
@@ -115,11 +115,11 @@
 
 .emiMonthlyText {
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
 }
 
 .muted {
-  color: var(--text-muted);
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 760px) {
@@ -129,3 +129,104 @@
 }
 
 .logoutBtn { color: var(--color-error); }
+
+/* ---------- My Orders: expandable rows (desktop/tablet) and cards (phone) ---------- */
+
+.orderToggle,
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.orderToggle strong { color: var(--color-primary); }
+.orderToggle:hover strong { text-decoration: underline; }
+
+.linkButton {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+.linkButton:hover { color: var(--color-primary); text-decoration: underline; }
+
+.orderToggle:focus-visible,
+.linkButton:focus-visible,
+.orderCardToggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.table .detailRow > td {
+  padding: 0;
+  background: var(--color-surface-2);
+}
+
+.orderCards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.orderCard {
+  border: 1px solid var(--color-glass-border);
+  border-radius: 10px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.orderCardTop,
+.orderCardMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.orderCardMeta { font-size: 0.88rem; }
+
+.orderCardToggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0.2rem;
+  padding: 0.35rem 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.orderCardInvoice {
+  align-self: stretch;
+  justify-content: center;
+}
+
+.orderCardDetail {
+  margin: 0.25rem -0.85rem -0.85rem;
+  border-top: 1px solid var(--color-glass-border);
+  background: var(--color-surface-2);
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+}
+
+/* Phones: cards instead of the table */
+@media (max-width: 640px) {
+  .ordersTable { display: none; }
+  .orderCards { display: flex; }
+}
