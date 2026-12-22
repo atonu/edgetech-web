@@ -517,7 +517,7 @@ function CheckoutContent() {
               <h3>Order Summary</h3>
               <div className="divider" style={{ margin: '14px 0' }} />
               <div className={styles.summaryRow}><span>Subtotal</span><span>৳{subtotal.toLocaleString()}</span></div>
-              <div className={styles.summaryRow}><span>Shipping</span><span className={styles.free}>Free</span></div>
+              <div className={styles.summaryRow}><span>Delivery charge</span><span>Confirmed by phone</span></div>
               {codCharge > 0 && (
                 <div className={styles.summaryRow}><span>Cash on delivery charge (1%)</span><span>৳{codCharge.toLocaleString()}</span></div>
               )}
@@ -528,7 +528,7 @@ function CheckoutContent() {
                 </div>
               )}
               <div className="divider" style={{ margin: '14px 0' }} />
-              <div className={`${styles.summaryRow} ${styles.totalRow}`}><span>Total</span><span>৳{totalAmount.toLocaleString()}</span></div>
+              <div className={`${styles.summaryRow} ${styles.totalRow}`}><span>Total before delivery</span><span>৳{totalAmount.toLocaleString()}</span></div>
 
               {/* Delivery Timeline Card */}
               <div className={styles.deliveryTimelineCard}>

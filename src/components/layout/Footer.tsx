@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Mail, Phone, MapPin, Globe, ExternalLink, MessageCircle, Rss, ShieldCheck, Truck, FileCheck } from 'lucide-react';
+import { Mail, Phone, MapPin, MessageCircle, ShieldCheck, Truck, FileCheck } from 'lucide-react';
 import PaymentBanner from '@/components/ui/PaymentBanner';
 import AdminEditableText from '@/components/compliance/AdminEditableText';
 import { usePolicyPage } from '@/hooks/usePolicyPage';
@@ -73,10 +73,7 @@ export default function Footer() {
               multiline
             />
             <div className={styles.socials}>
-              <a href="#" className={styles.social} aria-label="Facebook"><Globe size={18} /></a>
-              <a href="#" className={styles.social} aria-label="Youtube"><ExternalLink size={18} /></a>
               <a href="https://wa.me/8801329661250" target="_blank" rel="noopener noreferrer" className={styles.social} aria-label="WhatsApp"><MessageCircle size={18} /></a>
-              <a href="#" className={styles.social} aria-label="RSS"><Rss size={18} /></a>
             </div>
           </div>
 

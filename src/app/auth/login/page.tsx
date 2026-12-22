@@ -50,7 +50,6 @@ function LoginForm() {
       <div className={styles.formGroup}>
         <div className={styles.labelRow}>
           <label>Password</label>
-          <Link href="#" className={styles.forgotLink}>Forgot Password?</Link>
         </div>
         <div className={styles.inputWrap}>
           <Lock size={16} />

@@ -107,7 +107,7 @@ export default function CartDrawer() {
                 <span>Subtotal</span>
                 <span className={styles.totalAmount}>{formatPrice(total())}</span>
               </div>
-              <p className={styles.shipping}>Shipping calculated at checkout</p>
+              <p className={styles.shipping}>Delivery charge confirmed by phone</p>
               <Link href="/checkout" className="btn btn-primary w-full" onClick={closeCart}>
                 Proceed to Checkout
               </Link>

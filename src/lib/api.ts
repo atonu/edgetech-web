@@ -128,6 +128,8 @@ export interface CategoryDto {
   displayOrder?: number;
   parentCategoryId?: number;
   subCategories?: CategoryDto[];
+  /** Active products, including subcategories. Only the full category list sends it. */
+  productCount?: number;
 }
 
 export interface CreateCategoryRequest {
@@ -144,6 +146,7 @@ export interface BrandDto {
   logoUrl?: string;
   description?: string;
   isActive: boolean;
+  productCount?: number;
 }
 
 export interface CartItemDto {

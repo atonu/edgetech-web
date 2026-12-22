@@ -4,7 +4,7 @@ import { use } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShoppingCart, Heart, Star, ChevronRight, Minus, Plus, Zap, Shield, Truck, RefreshCw, Check, ArrowRight, Clock } from 'lucide-react';
+import { ShoppingCart, Star, ChevronRight, Minus, Plus, Zap, Shield, Truck, RefreshCw, Check, ArrowRight, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -27,14 +27,6 @@ const RATING_LABELS: Record<number, string> = {
   5: '5 Stars - Excellent',
 };
 
-const mockRelated: ProductListDto[] = Array.from({ length: 5 }).map((_, i) => ({
-  id: i + 10, name: ['Dahua 4MP Bullet Cam', 'Hikvision 2MP Turret', 'Uniview 4MP Dome', 'Imou Cruiser SE', 'TP-Link VIGI 4MP'][i],
-  slug: `related-${i + 1}`, price: [9500, 7800, 11000, 13500, 8900][i],
-  discountPrice: i === 1 ? 6630 : undefined, primaryImageUrl: undefined,
-  stock: 15, isFeatured: i < 2,
-  categoryName: 'IP Camera', brandName: ['Dahua', 'Hikvision', 'Uniview', 'Imou', 'TP-Link'][i],
-}));
-
 export default function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const router = useRouter();
   const resolvedParams = use(params);
@@ -43,7 +35,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<'description' | 'specs' | 'reviews'>('description');
-  const [wishlisted, setWishlisted] = useState(false);
+  const [related, setRelated] = useState<ProductListDto[]>([]);
   const { addItem } = useCartStore();
   const { isAuthenticated, user } = useAuthStore();
 
@@ -58,6 +50,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
     productsApi.getBySlug(resolvedParams.slug).then(res => {
       setProduct(res.data);
       trackViewItem(res.data);
+      productsApi.getAll({ category: res.data.categorySlug, pageSize: 6 })
+        .then(r => setRelated(r.data.items.filter(p => p.id !== res.data.id).slice(0, 5)))
+        .catch(() => setRelated([]));
       // Fetch reviews for product
       if (res.data?.id) {
         setLoadingReviews(true);
@@ -282,10 +277,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                   Order Now <ArrowRight size={18} />
                 </button>
               </div>
-
-              <button className={`${styles.wishBtn} ${wishlisted ? styles.wishlisted : ''}`} onClick={() => setWishlisted(!wishlisted)}>
-                <Heart size={20} fill="none" stroke="currentColor" strokeWidth={2} />
-              </button>
             </div>
 
             {/* Trust Badges */}
@@ -462,7 +453,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
         </div>
 
         {/* Related Products */}
-        <section style={{ marginTop: 64 }}>
+        {related.length > 0 && <section style={{ marginTop: 64 }}>
           <div className="section-header">
             <div>
               <span className="section-label">You May Also Like</span>
@@ -470,11 +461,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
             </div>
           </div>
           <div className="grid-5">
-            {mockRelated.map((p, i) => (
+            {related.map((p, i) => (
               <ProductCard key={p.id} product={p} index={i} />
             ))}
           </div>
-        </section>
+        </section>}
       </div>
     </div>
   );

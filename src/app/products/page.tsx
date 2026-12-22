@@ -26,6 +26,8 @@ function ProductsContent() {
   const selectedCategory = searchParams.get('category') || '';
   const selectedSubcategory = searchParams.get('subcategory') || '';
   const selectedBrand = searchParams.get('brand') || '';
+  const onSale = searchParams.get('sale') === 'true';
+  const featured = searchParams.get('featured') === 'true';
   const sortBy = searchParams.get('sort') || 'newest';
   const pageParam = parseInt(searchParams.get('page') || '1', 10);
   const currentPage = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam;
@@ -128,7 +130,7 @@ function ProductsContent() {
     router.push('/products', { scroll: false });
   };
 
-  const requestKey = `${debouncedSearch}|${selectedCategorySlug}|${selectedSubcategorySlug}|${selectedBrand}|${sortBy}|${priceRange[0]}|${priceRange[1]}|${currentPage}`;
+  const requestKey = `${debouncedSearch}|${selectedCategorySlug}|${selectedSubcategorySlug}|${selectedBrand}|${sortBy}|${priceRange[0]}|${priceRange[1]}|${currentPage}|${onSale}|${featured}`;
   const loading = requestKey !== resolvedRequestKey;
 
   // Fetch products from the API whenever filters/page change
@@ -139,6 +141,8 @@ function ProductsContent() {
       category: selectedCategorySlug || undefined,
       subcategory: selectedSubcategorySlug || undefined,
       brand: selectedBrand || undefined,
+      onSale: onSale || undefined,
+      featured: featured || undefined,
       sort: sortBy,
       minPrice: priceRange[0] || undefined,
       maxPrice: priceRange[1] === 100000 ? undefined : priceRange[1],
@@ -151,7 +155,7 @@ function ProductsContent() {
       setTotalPages(res.data.totalPages);
 
       // List identity mirrors the URL, so GA4 shows which filter combination drove the views.
-      const listId = ['products', selectedCategorySlug, selectedSubcategorySlug, selectedBrand, debouncedSearch && 'search']
+      const listId = ['products', onSale && 'sale', featured && 'featured', selectedCategorySlug, selectedSubcategorySlug, selectedBrand, debouncedSearch && 'search']
         .filter(Boolean).join(':');
       trackViewItemList(
         listId,
@@ -170,7 +174,7 @@ function ProductsContent() {
     return () => { active = false; };
   }, [requestKey]);
 
-  const activeFilterCount = [debouncedSearch, selectedCategorySlug, selectedSubcategorySlug, selectedBrand].filter(Boolean).length;
+  const activeFilterCount = [debouncedSearch, selectedCategorySlug, selectedSubcategorySlug, selectedBrand, onSale, featured].filter(Boolean).length;
 
   return (
     <div className={styles.productsPage}>
@@ -178,7 +182,7 @@ function ProductsContent() {
         {/* Page Header */}
         <div className={styles.pageHeader}>
           <div>
-            <h1>Products</h1>
+            <h1>{onSale ? 'Products on Sale' : featured ? 'Featured Products' : 'Products'}</h1>
             <p className="text-muted">{loading ? 'Loading…' : `${totalCount} products found`}</p>
           </div>
           <div className={styles.headerControls}>

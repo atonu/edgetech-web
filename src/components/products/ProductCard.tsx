@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShoppingCart, Star, Heart, Zap, Check, ArrowRight } from 'lucide-react';
+import { ShoppingCart, Star, Zap, Check, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCartStore } from '@/store/useCartStore';
@@ -17,7 +17,6 @@ interface Props { product: ProductListDto; index?: number; }
 export default function ProductCard({ product, index = 0 }: Props) {
   const router = useRouter();
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [wishlisted, setWishlisted] = useState(false);
   const { addItem } = useCartStore();
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -91,15 +90,6 @@ export default function ProductCard({ product, index = 0 }: Props) {
               {discount && <span className="badge badge-success">-{discount}%</span>}
               {isOutOfStock && <span className="badge badge-error">Sold Out</span>}
             </div>
-
-            {/* Wishlist */}
-            <button
-              className={`${styles.wishlistBtn} ${wishlisted ? styles.wishlisted : ''}`}
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); setWishlisted(!wishlisted); }}
-              aria-label="Add to Wishlist"
-            >
-              <Heart size={16} fill="none" stroke="currentColor" strokeWidth={2} />
-            </button>
 
             {/* Quick Actions: Add to Cart & Order Now - Aligned to bottom of image container */}
             <div className={styles.cardActions}>

@@ -151,12 +151,12 @@ export default function CartPage() {
                 <span>৳{totalAmount.toLocaleString()}</span>
               </div>
               <div className={styles.summaryRow}>
-                <span>Shipping</span>
-                <span className={styles.freeShipping}>Free</span>
+                <span>Delivery charge</span>
+                <span>Confirmed by phone</span>
               </div>
               <div className="divider" style={{ margin: '16px 0' }} />
               <div className={`${styles.summaryRow} ${styles.totalRow}`}>
-                <span>Total</span>
+                <span>Total before delivery</span>
                 <span>৳{totalAmount.toLocaleString()}</span>
               </div>
               <Link href="/checkout" className="btn btn-primary btn-lg w-full" style={{ marginTop: 16, justifyContent: 'center' }}>
@@ -164,7 +164,7 @@ export default function CartPage() {
               </Link>
               <div className={styles.trustRow}>
                 <span><ShieldCheck size={14} /> Secure Checkout</span>
-                <span><Truck size={14} /> Free Delivery</span>
+                <span><Truck size={14} /> Nationwide Delivery</span>
               </div>
             </div>
           </div>

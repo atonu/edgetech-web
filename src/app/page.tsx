@@ -3,12 +3,13 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronRight, ChevronLeft, Shield, Monitor, Package, ArrowRight, Zap, Star, Clock, ShieldCheck, UserRoundCog, CreditCard, Headset } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Shield, Monitor, Package, ArrowRight, Zap, Star, Clock, ShieldCheck, UserRoundCog, CreditCard, Headset, HardDrive, Boxes } from 'lucide-react';
 import ProductCard from '@/components/products/ProductCard';
 import ProductCardSkeleton from '@/components/products/ProductCardSkeleton';
 import PackageProductCard from '@/components/products/PackageProductCard';
 import PackageShowcaseCard from '@/components/products/PackageShowcaseCard';
-import { HappyCustomerDto, HeroCarouselDto, HomeGroupsResponse, PackageDto, ProductListDto, happyCustomersApi, heroCarouselApi, packagesApi, productGroupsApi, productsApi } from '@/lib/api';
+import { BrandDto, CategoryDto, HappyCustomerDto, HeroCarouselDto, HomeGroupsResponse, PackageDto, ProductListDto, brandsApi, categoriesApi, happyCustomersApi, heroCarouselApi, packagesApi, productGroupsApi, productsApi } from '@/lib/api';
+import { Skeleton } from '@/components/ui/Skeleton';
 import HeroCarouselSettings from '@/components/home/HeroCarouselSettings';
 import HomeInfiniteBanner from '@/components/home/HomeInfiniteBanner';
 import { getImageUrl } from '@/lib/imageUrl';
@@ -70,16 +71,34 @@ const heroSlideVariants = {
   exit: (direction: number) => ({ x: `${direction * -100}%` }),
 };
 
-const categories = [
-  { name: 'IP Camera', slug: 'ip-cameras', icon: IpCameraCategoryIcon, color: '#00c8e0' },
-  { name: 'CC Camera', slug: 'analog-cameras', icon: CcCameraCategoryIcon, color: '#f5a623' },
-  { name: 'NVR / DVR', slug: 'dvr-nvr', icon: NvrDvrCategoryIcon, color: '#22c55e' },
-  { name: 'Networking', slug: 'networking', icon: NetworkingCategoryIcon, color: '#3b82f6' },
-  { name: 'Monitor', slug: 'monitor', icon: MonitorCategoryIcon, color: '#a855f7' },
-  { name: 'Accessories', slug: 'accessories', icon: AccessoriesCategoryIcon, color: '#ef4444' },
+// Icon and colour per category slug, in display order. Only categories that have products are shown.
+const categoryStyles: { slug: string; icon: React.ElementType; color: string }[] = [
+  { slug: 'portable-wifi-cameras', icon: IpCameraCategoryIcon, color: '#00c8e0' },
+  { slug: 'ip-cameras', icon: IpCameraCategoryIcon, color: '#00c8e0' },
+  { slug: 'analog-cameras', icon: CcCameraCategoryIcon, color: '#f5a623' },
+  { slug: 'dvr-nvr', icon: NvrDvrCategoryIcon, color: '#22c55e' },
+  { slug: 'networking', icon: NetworkingCategoryIcon, color: '#3b82f6' },
+  { slug: 'monitor', icon: MonitorCategoryIcon, color: '#a855f7' },
+  { slug: 'storage', icon: HardDrive, color: '#6366f1' },
+  { slug: 'accessories', icon: AccessoriesCategoryIcon, color: '#ef4444' },
 ];
 
-const brands = [
+/** Homepage tiles: known categories first, then any other top-level category that has products. */
+function categoryTiles(roots: CategoryDto[]) {
+  const flat = roots.flatMap(root => [root, ...(root.subCategories ?? [])]);
+  const hasProducts = (c?: CategoryDto) => !!c && (c.productCount ?? 1) > 0; // an older API sends no count: show it
+  const known = categoryStyles.flatMap(({ slug, icon, color }) => {
+    const match = flat.find(c => c.slug === slug);
+    return match && hasProducts(match) ? [{ slug, name: match.name, icon, color }] : [];
+  });
+  const styled = new Set(categoryStyles.map(c => c.slug));
+  const others = roots
+    .filter(root => root.slug && hasProducts(root) && ![root, ...(root.subCategories ?? [])].some(c => styled.has(c.slug ?? '')))
+    .map(root => ({ slug: root.slug!, name: root.name, icon: Boxes as React.ElementType, color: '#64748b' }));
+  return [...known, ...others];
+}
+
+const brandLogos = [
   { name: 'Hikvision', slug: 'hikvision', logo: '/brand/hikvision.jpg' },
   { name: 'Dahua', slug: 'dahua', logo: '/brand/dahua.jpg' },
   { name: 'TP-Link', slug: 'tp-link', logo: '/brand/tp-link.png' },
@@ -88,6 +107,7 @@ const brands = [
   { name: 'Ruijie', slug: 'ruijie', logo: '/brand/ruijie.png' },
   { name: 'Seagate', slug: 'seagate', logo: '/brand/seagate.png' },
   { name: 'Dell', slug: 'dell', logo: '/brand/dell.png' },
+  { name: 'APC', slug: 'apc', logo: '/brand/apc.png' },
 ];
 
 export default function HomePage() {
@@ -100,7 +120,8 @@ export default function HomePage() {
   const [homeGroups, setHomeGroups] = useState<HomeGroupsResponse | null>(null);
   const [packages, setPackages] = useState<PackageDto[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
-  const [countdown, setCountdown] = useState({ hours: 23, minutes: 45, seconds: 12 });
+  const [categories, setCategories] = useState<CategoryDto[] | null>(null);
+  const [brands, setBrands] = useState<BrandDto[]>([]);
   const [customerScrollDuration, setCustomerScrollDuration] = useState(30);
   const brandScrollRef = useRef<HTMLDivElement>(null);
   const customerScrollRef = useRef<HTMLDivElement>(null);
@@ -129,21 +150,6 @@ export default function HomePage() {
     return () => clearInterval(timer);
   }, [slideCount, carousel.autoplayMs, currentSlide]); // currentSlide: restart the timer after a swipe or dot tap
 
-  // Countdown timer
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCountdown(prev => {
-        let { hours, minutes, seconds } = prev;
-        seconds--;
-        if (seconds < 0) { seconds = 59; minutes--; }
-        if (minutes < 0) { minutes = 59; hours--; }
-        if (hours < 0) { hours = 23; minutes = 59; seconds = 59; }
-        return { hours, minutes, seconds };
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   useEffect(() => {
     const brandScroll = brandScrollRef.current;
     const customerScroll = customerScrollRef.current;
@@ -162,7 +168,7 @@ export default function HomePage() {
     resizeObserver.observe(brandScroll);
     resizeObserver.observe(customerScroll);
     return () => resizeObserver.disconnect();
-  }, [happyCustomers.length]);
+  }, [happyCustomers.length, brands.length]);
 
   useEffect(() => {
     Promise.allSettled([
@@ -170,7 +176,11 @@ export default function HomePage() {
       productGroupsApi.getHome(),
       packagesApi.getAll(),
       happyCustomersApi.get(),
-    ]).then(([featuredResult, groupsResult, packagesResult, customersResult]) => {
+      categoriesApi.getAll(),
+      brandsApi.getAll(),
+    ]).then(([featuredResult, groupsResult, packagesResult, customersResult, categoriesResult, brandsResult]) => {
+      setCategories(categoriesResult.status === 'fulfilled' ? categoriesResult.value.data : []);
+      if (brandsResult.status === 'fulfilled') setBrands(brandsResult.value.data.filter(b => (b.productCount ?? 1) > 0));
       if (featuredResult.status === 'fulfilled') setProducts(featuredResult.value.data.items);
       if (groupsResult.status === 'fulfilled') setHomeGroups(groupsResult.value.data);
       if (packagesResult.status === 'fulfilled') {
@@ -211,7 +221,11 @@ export default function HomePage() {
     return result;
   };
   const featuredRow2 = fillFromLatest(homeGroups?.mostPopular, 5);
-  const hotDealProducts = (featuredRow2.length >= 2 ? featuredRow2 : latestProducts).slice(0, 2);
+  const isDiscounted = (p: ProductListDto) => !!p.discountPrice && p.discountPrice < p.price;
+  const hotDealProducts = latestProducts.filter(isDiscounted).slice(0, 2);
+  const tiles = categoryTiles(categories ?? []);
+  // Repeat a short brand list so the scrolling row always fills the screen.
+  const brandRow = brands.length ? Array.from({ length: Math.ceil(8 / brands.length) }).flatMap(() => brands) : [];
   const newArrivals = fillFromLatest(homeGroups?.newArrivals, 5);
   const bestSellingPackages = (homeGroups?.bestSellingPackages ?? []).slice(0, 5);
   const bestSellingProducts = fillFromLatest(homeGroups?.bestSellingProducts, 5 - bestSellingPackages.length);
@@ -387,7 +401,8 @@ export default function HomePage() {
               </Link>
             </div>
             <div className={styles.categoryGrid}>
-              {categories.map((cat, i) => (
+              {categories === null && Array.from({ length: 6 }).map((_, i) => <Skeleton key={`cat-skeleton-${i}`} height="150px" radius="var(--radius-lg)" />)}
+              {tiles.map((cat, i) => (
                 <motion.div
                   key={cat.slug}
                   initial={{ opacity: 0, y: 24 }}
@@ -475,22 +490,10 @@ export default function HomePage() {
             className={styles.hotDealText}
           >
             <span className="badge badge-warning" style={{ fontSize: '0.8rem', padding: '5px 14px' }}>
-              <Clock size={12} /> Limited Time Offer
+              <Clock size={12} /> Special Offer
             </span>
             <h2>Flash Sale</h2>
-            <p className="text-muted">Get premium Hikvision & Dahua cameras at unbeatable prices. Offer ends soon!</p>
-            <div className={styles.countdownRow}>
-              {[
-                { val: countdown.hours, label: 'Hours' },
-                { val: countdown.minutes, label: 'Mins' },
-                { val: countdown.seconds, label: 'Secs' },
-              ].map((t) => (
-                <div key={t.label} className={styles.countdownBlock}>
-                  <span className={styles.countdownNum}>{String(t.val).padStart(2, '0')}</span>
-                  <span className={styles.countdownLabel}>{t.label}</span>
-                </div>
-              ))}
-            </div>
+            <p className="text-muted">Selected cameras and accessories at reduced prices.</p>
             <Link href="/products?sale=true" className="btn btn-primary btn-lg" style={{ marginTop: 16 }}>
               Shop the Sale <ArrowRight size={18} />
             </Link>
@@ -552,7 +555,7 @@ export default function HomePage() {
       )}
 
       {/* ===== BRAND CAROUSEL ===== */}
-      <section className={styles.section}>
+      {brandRow.length > 0 && <section className={styles.section}>
         <div className="container">
           <div className="section-header" style={{ justifyContent: 'center' }}>
             <div className="text-center">
@@ -562,24 +565,23 @@ export default function HomePage() {
           </div>
           <div className={styles.brandTrack}>
             <div ref={brandScrollRef} className={styles.brandScroll}>
-              {[...brands, ...brands].map((b, i) => (
-                <Link key={`${b.slug}-${i}`} href={`/products?brand=${b.slug}`} className={styles.brandCard}>
-                  <div className={styles.brandLogoWrap}>
-                    <Image
-                      src={b.logo}
-                      alt={`${b.name} logo`}
-                      fill
-                      sizes="160px"
-                      className={styles.brandLogo}
-                    />
-                  </div>
-                  <span className={styles.brandName}>{b.name}</span>
-                </Link>
-              ))}
+              {[...brandRow, ...brandRow].map((b, i) => {
+                const logo = brandLogos.find(l => l.slug === b.slug)?.logo ?? getImageUrl(b.logoUrl);
+                return (
+                  <Link key={`${b.slug}-${i}`} href={`/products?brand=${b.slug}`} className={styles.brandCard}>
+                    <div className={styles.brandLogoWrap}>
+                      {logo
+                        ? <Image src={logo} alt={`${b.name} logo`} fill sizes="160px" className={styles.brandLogo} unoptimized={logo.startsWith('http')} />
+                        : <strong style={{ color: '#0f172a' }}>{b.name}</strong>}
+                    </div>
+                    <span className={styles.brandName}>{b.name}</span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* ===== BUILD YOUR SOLUTION CTA ===== */}
       <section className={styles.builderCta}>

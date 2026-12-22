@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShoppingCart, Star, Heart, Check, ArrowRight, Package as PackageIcon } from 'lucide-react';
+import { ShoppingCart, Star, Check, ArrowRight, Package as PackageIcon } from 'lucide-react';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCartStore } from '@/store/useCartStore';
@@ -19,7 +19,6 @@ interface Props { pkg: PackageDto; index?: number; }
 export default function PackageProductCard({ pkg, index = 0 }: Props) {
   const router = useRouter();
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [wishlisted, setWishlisted] = useState(false);
   const { addPackage } = useCartStore();
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -87,15 +86,6 @@ export default function PackageProductCard({ pkg, index = 0 }: Props) {
               <span className="badge badge-primary">Package</span>
               {discount && <span className="badge badge-success">-{discount}%</span>}
             </div>
-
-            {/* Wishlist */}
-            <button
-              className={`${styles.wishlistBtn} ${wishlisted ? styles.wishlisted : ''}`}
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); setWishlisted(!wishlisted); }}
-              aria-label="Add to Wishlist"
-            >
-              <Heart size={16} fill="none" stroke="currentColor" strokeWidth={2} />
-            </button>
 
             {/* Quick Actions */}
             <div className={styles.cardActions}>

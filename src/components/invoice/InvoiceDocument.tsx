@@ -158,7 +158,7 @@ const InvoiceDocument = forwardRef<HTMLDivElement, { order: OrderDto; config: In
           <tbody>
             <tr><th>{cfg.labels.subtotal}</th><td>{money(inv.subtotal)}</td></tr>
             {show.discounts && inv.discount > 0 && <tr><th>{cfg.labels.discount}</th><td>-{money(inv.discount)}</td></tr>}
-            {show.shippingLine && <tr><th>{cfg.labels.shipping}</th><td>{inv.shipping > 0 ? money(inv.shipping) : 'Free'}</td></tr>}
+            {show.shippingLine && <tr><th>{cfg.labels.shipping}</th><td>{inv.shipping > 0 ? money(inv.shipping) : 'Confirmed by phone'}</td></tr>}
             {show.codCharge && inv.codCharge > 0 && <tr><th>{cfg.labels.codCharge}</th><td>{money(inv.codCharge)}</td></tr>}
             {inv.adjustment !== 0 && <tr><th>Adjustment</th><td>{money(inv.adjustment)}</td></tr>}
             <tr className={styles.grand}><th>{cfg.labels.grandTotal}</th><td>{money(inv.grandTotal)}</td></tr>
