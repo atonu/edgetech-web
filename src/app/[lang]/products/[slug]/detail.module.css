@@ -803,21 +803,9 @@
     color: var(--color-text);
   }
 
-  .buyBarCart { position: relative; display: flex; }
+  button.buyBarIcon { padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
+  button.buyBarIcon:disabled { opacity: 0.4; cursor: default; }
 
-  .buyBarCount {
-    position: absolute;
-    top: -6px;
-    right: -10px;
-    min-width: 17px;
-    padding: 0 4px;
-    border-radius: var(--radius-full);
-    background: var(--color-buy);
-    color: var(--color-on-buy);
-    font-size: 0.65rem;
-    line-height: 17px;
-    text-align: center;
-  }
 
   .buyBarOrder {
     flex: 1;

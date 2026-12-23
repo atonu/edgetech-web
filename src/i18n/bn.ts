@@ -35,6 +35,7 @@ export const bangla: Record<string, string> = {
   'Search cameras, DVRs, accessories...': 'ক্যামেরা, DVR, এক্সেসরিজ খুঁজুন...',
   'See all results for “{query}”': '“{query}” এর সব ফলাফল দেখুন',
   'Browse all products': 'সব পণ্য দেখুন',
+  Add: 'যোগ করুন',
   'Light mode': 'লাইট মোড',
   'Dark mode': 'ডার্ক মোড',
   Orders: 'অর্ডার',

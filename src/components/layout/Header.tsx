@@ -14,9 +14,9 @@ import { useWhatsAppUrl } from '@/store/useWhatsAppStore';
 import SearchSuggestions from './SearchSuggestions';
 import styles from './Header.module.css';
 
-type ThemeMode = 'dark' | 'light';
-
 const hasProducts = (category: CategoryDto) => (category.productCount ?? 1) > 0; // an older API sends no count: show it
+
+type ThemeMode = 'dark' | 'light';
 
 export default function Header() {
   const pathname = usePathname();
@@ -385,7 +385,7 @@ export default function Header() {
               />
               <button type="submit"><Search size={16} /></button>
             </form>
-            {visibleNavLinks.map(link => (
+            {navLinks.map(link => (
               <Link key={link.href} href={link.href} className={`${styles.mobileNavLink} ${link.packageLink ? styles.mobilePackagesLink : ''}`} onClick={() => setMenuOpen(false)}>
                 {link.label}
               </Link>
@@ -443,10 +443,18 @@ export default function Header() {
               <>
                 <Link href="/account" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('My account')}</Link>
                 {isAdmin && <Link href="/admin" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('Admin panel')}</Link>}
+                <button type="button" onClick={toggleTheme} className={`${styles.mobileNavLink} ${styles.mobileTheme}`}>
+                  {theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} {theme === 'dark' ? tr('Light mode') : tr('Dark mode')}
+                </button>
                 <button onClick={() => { logout(); setMenuOpen(false); }} className={styles.mobileNavLink}>{tr('Log out')}</button>
               </>
             ) : (
-              <Link href="/auth/login" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('Log in or register')}</Link>
+              <>
+                <button type="button" onClick={toggleTheme} className={`${styles.mobileNavLink} ${styles.mobileTheme}`}>
+                  {theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} {theme === 'dark' ? tr('Light mode') : tr('Dark mode')}
+                </button>
+                <Link href="/auth/login" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('Log in or register')}</Link>
+              </>
             )}
             {BANGLA_PUBLIC && (
               <div className={styles.mobileMenuTools}>
@@ -469,16 +477,12 @@ export default function Header() {
         >
           <LayoutGrid size={20} /><span>{t.categories}</span>
         </button>
-        <button type="button" onClick={toggleCart} className={styles.bottomNavItem}>
-          <span className={styles.bottomNavIcon}>
-            <ShoppingCart size={20} />
-            {mounted && count() > 0 && <span className={styles.cartBadge}>{count()}</span>}
-          </span>
-          <span>{t.cart}</span>
-        </button>
         <a href={whatsAppUrl} target="_blank" rel="noopener noreferrer" className={styles.bottomNavItem}>
           <MessageCircle size={20} /><span>WhatsApp</span>
         </a>
+        <button type="button" onClick={toggleTheme} className={styles.bottomNavItem} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}<span>{theme === 'dark' ? t.light : t.dark}</span>
+        </button>
         <Link
           href={isAuthenticated ? '/account' : '/auth/login'}
           className={`${styles.bottomNavItem} ${pathname.startsWith('/account') || pathname.startsWith('/auth') ? styles.bottomNavActive : ''}`}

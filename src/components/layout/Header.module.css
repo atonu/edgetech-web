@@ -309,11 +309,13 @@
 
 .cartBadge {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 18px;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
   height: 18px;
-  border-radius: 50%;
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  line-height: 1;
   background: var(--color-primary);
   color: var(--color-bg);
   font-size: 0.65rem;
@@ -437,6 +439,9 @@
 .mobilePackagesLink:hover {
   color: #ef4444;
 }
+
+/* Phones only: wider screens have the switch in the top bar. */
+.mobileTheme { display: none; }
 
 .mobileMenuTools {
   margin-top: 8px;
@@ -651,7 +656,7 @@
   }
 }
 
-/* ===== Phone layout: [logo | search bar | call | light/dark | menu] on top, floating bottom bar ===== */
+/* ===== Phone layout: [logo | search bar | call | cart | menu] on top, floating bottom bar ===== */
 .phoneSearch,
 .bottomNav {
   display: none;
@@ -669,21 +674,30 @@
   .logo { font-size: 0.78rem; gap: 4px; }
   .logoIcon { width: 30px; height: 30px; }
 
-  /* The call button matches the light/dark switch beside it. */
-  .callLink {
+  /* The call and cart buttons look alike. */
+  .callLink,
+  .cartBtn {
     border: 1px solid var(--color-glass-border);
     background: var(--color-surface-2);
   }
 
   /* On phones these are in the bottom menu or the menu button. */
   .searchWrapper,
-  .cartBtn,
+  .themeBtn,
   .userMenu,
   .desktopLogin,
   .desktopLanguage,
   .mobileSearch {
     display: none !important;
   }
+
+  .mobileTheme { display: flex; align-items: center; gap: 10px; }
+
+  /* A tighter menu, so more of it fits on one screen. */
+  .mobileMenu { gap: 0; }
+  .mobileNavLink { padding-top: 8px; padding-bottom: 8px; }
+  .mobileCategoryTitleLink { padding-top: 7px; padding-bottom: 7px; }
+  .mobileCategorySection { gap: 0; margin: 4px 0; padding-top: 6px; }
 
   /* Let the menu's last items scroll clear of the floating bottom bar. */
   .mobileMenu { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }

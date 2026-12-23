@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from '@/i18n/Link';
 import { useRouter } from '@/i18n/navigation';
-import { ShoppingCart, Star, ChevronRight, Minus, Plus, Zap, ShieldCheck, Truck, RefreshCw, Check, Phone } from 'lucide-react';
+import { MessageCircle, ShoppingCart, Star, ChevronRight, Minus, Plus, Zap, ShieldCheck, Truck, RefreshCw, Check, Phone } from 'lucide-react';
 import { useLocale, useT, useTr } from '@/i18n/LocaleProvider';
 import { localizePath } from '@/i18n/config';
 import { useWhatsAppMessage } from '@/store/useWhatsAppStore';
@@ -55,8 +55,7 @@ export default function ProductDetail({ slug, initial, initialRelated, notices, 
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<'description' | 'specs' | 'reviews'>('description');
   const [related, setRelated] = useState<ProductListDto[]>(initialRelated.filter(p => p.id !== initial?.id).slice(0, 5));
-  const { addItem, orderItem, count } = useCartStore();
-  const [mounted, setMounted] = useState(false);
+  const { addItem, orderItem } = useCartStore();
   const { isAuthenticated } = useAuthStore();
 
   const [reviews, setReviews] = useState<ReviewDto[]>([]);
@@ -65,9 +64,6 @@ export default function ProductDetail({ slug, initial, initialRelated, notices, 
   const [reviewRating, setReviewRating] = useState(5);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [reviewComment, setReviewComment] = useState('');
-
-  // The cart lives in the browser, so its count is only known after the page opens.
-  useEffect(() => setMounted(true), []);
 
   // Refresh the server copy, so the price and stock are current.
   useEffect(() => {
@@ -493,15 +489,12 @@ export default function ProductDetail({ slug, initial, initialRelated, notices, 
       {/* Phone only. data-buy-bar hides the site's bottom menu (globals.css). */}
       <div className={styles.buyBar} data-buy-bar>
         <a href={whatsAppUrl} target="_blank" rel="noopener noreferrer" className={styles.buyBarIcon}>
-          <Image src="/wa.png" alt="" width={24} height={24} /><span>WhatsApp</span>
+          <MessageCircle size={22} aria-hidden /><span>WhatsApp</span>
         </a>
-        <Link href="/cart" className={styles.buyBarIcon} aria-label={messages.viewCart}>
-          <span className={styles.buyBarCart}>
-            <ShoppingCart size={22} aria-hidden />
-            {mounted && count() > 0 && <span className={styles.buyBarCount}>{count()}</span>}
-          </span>
-          <span>{messages.nav.cart}</span>
-        </Link>
+        <button type="button" className={styles.buyBarIcon} onClick={handleAddToCart} disabled={!canOrder} aria-label={messages.addToCart}>
+          <ShoppingCart size={22} aria-hidden />
+          <span>{tr('Add')}</span>
+        </button>
         {availability === 'CallForPrice' ? (
           <a href="tel:+8801329661250" className={styles.buyBarOrder}><Phone size={18} aria-hidden /> {messages.nav.call}</a>
         ) : (

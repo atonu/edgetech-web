@@ -13,6 +13,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       {children}
       <Toaster
         position="top-right"
+        containerClassName="app-toaster"
         toastOptions={{
           style: {
             background: 'var(--color-surface)',
