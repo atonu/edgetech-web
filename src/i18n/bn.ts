@@ -29,6 +29,7 @@ export const bangla: Record<string, string> = {
 
   // Menu and footer
   'Quick navigation': 'দ্রুত মেনু',
+  'CCTV cameras and networking products in Bangladesh': 'বাংলাদেশে সিসিটিভি ক্যামেরা ও নেটওয়ার্কিং পণ্য',
   'Search products': 'পণ্য খুঁজুন',
   'Search products...': 'পণ্য খুঁজুন...',
   'Search cameras, DVRs, accessories...': 'ক্যামেরা, DVR, এক্সেসরিজ খুঁজুন...',
@@ -272,6 +273,7 @@ export const bangla: Record<string, string> = {
   '{count} services': '{count}টি সার্ভিস',
   '{items} items · {units} units': '{items}টি পণ্য · {units} ইউনিট',
   'No line items were recorded for this order.': 'এই অর্ডারে কোনো পণ্যের তালিকা নেই।',
+  'Each package has:': 'প্রতিটি প্যাকেজে আছে:',
   'Unit price': 'প্রতিটির দাম',
   Quantity: 'পরিমাণ',
   'Cash on delivery charge (1%)': 'ক্যাশ অন ডেলিভারি চার্জ (১%)',
@@ -400,7 +402,7 @@ export const bangla: Record<string, string> = {
   '3. Orders, Pricing & Product Availability': '৩. অর্ডার, দাম ও স্টক',
   'All product prices listed on our portal are in Bangladeshi Taka (BDT / ৳) and include applicable trade taxes unless explicitly noted. Product stock quantities are actively updated. In the rare scenario where an item becomes unavailable after placement, our customer care team will notify you immediately with equivalent options or an immediate full refund.': 'ওয়েবসাইটের সব দাম বাংলাদেশি টাকায় (BDT / ৳) এবং আলাদা করে উল্লেখ না থাকলে প্রযোজ্য কর দামের মধ্যেই আছে। স্টকের পরিমাণ নিয়মিত হালনাগাদ করা হয়। অর্ডারের পরে কোনো পণ্য না পাওয়া গেলে আমাদের কাস্টমার কেয়ার টিম সাথে সাথে আপনাকে জানাবে এবং সমমানের বিকল্প অথবা সম্পূর্ণ টাকা ফেরত দেবে।',
   '4. Return and Refund Guarantee': '৪. রিটার্ন ও রিফান্ডের নিশ্চয়তা',
-  'Customers are protected by our standard 7 to 10 working days return and refund policy. If an item arrives physically damaged, missing parts, or non-functional, please file a claim within 48 hours. Detailed terms are available on our Return & Refund Policy page.': 'আমাদের ৭ থেকে ১০ কর্মদিবসের রিটার্ন ও রিফান্ড পলিসি সব গ্রাহকের জন্য প্রযোজ্য। পণ্য ভাঙা, অংশ কম বা অচল অবস্থায় পৌঁছালে ৪৮ ঘণ্টার মধ্যে জানান। বিস্তারিত শর্ত রিটার্ন ও রিফান্ড পলিসি পেজে আছে।',
+  'You can return a product within 7 days of receiving it. If an item arrives damaged, with missing parts or not working, please tell us within 48 hours so we can help you faster. Approved returns and refunds are processed within 7 to 10 working days. Detailed terms are available on our Return & Refund Policy page.': 'পণ্য হাতে পাওয়ার ৭ দিনের মধ্যে রিটার্ন করতে পারবেন। পণ্য ভাঙা, অংশ কম বা অচল অবস্থায় পৌঁছালে ৪৮ ঘণ্টার মধ্যে জানান, তাহলে আমরা দ্রুত সাহায্য করতে পারব। অনুমোদিত রিটার্ন ও রিফান্ড ৭ থেকে ১০ কর্মদিবসের মধ্যে সম্পন্ন করা হয়। বিস্তারিত শর্ত রিটার্ন ও রিফান্ড পলিসি পেজে আছে।',
   '5. Third-Party Advertisements & Data Protection': '৫. অন্যের বিজ্ঞাপন ও তথ্যের সুরক্ষা',
   'EdgeTechBD maintains a strictly focused commercial store. No unauthorized third-party advertisements are published on our platform. In the event any external third-party links or advertisements appear, EdgeTechBD assumes merchant responsibility for ensuring our platform remains secure, but cannot control third-party destinations.': 'EdgeTechBD শুধু নিজের পণ্যের দোকান। আমাদের ওয়েবসাইটে অনুমতি ছাড়া অন্য কারো বিজ্ঞাপন দেওয়া হয় না। বাইরের কোনো লিংক বা বিজ্ঞাপন দেখা গেলে, আমাদের ওয়েবসাইট নিরাপদ রাখার দায়িত্ব EdgeTechBD-এর, তবে বাইরের ওয়েবসাইট আমাদের নিয়ন্ত্রণে নেই।',
   'Furthermore, EdgeTechBD strictly safeguards all customer personally identifiable information (PII). We do not sell, rent, or unauthorizedly disclose customer details to any third-party advertisers. All data handling complies with our Privacy Policy.': 'EdgeTechBD গ্রাহকের সব ব্যক্তিগত তথ্য সুরক্ষিত রাখে। আমরা গ্রাহকের তথ্য কোনো বিজ্ঞাপনদাতার কাছে বিক্রি করি না, ভাড়া দিই না বা অনুমতি ছাড়া প্রকাশ করি না। সব তথ্য আমাদের প্রাইভেসি পলিসি মেনে ব্যবহার করা হয়।',
@@ -426,7 +428,7 @@ export const bangla: Record<string, string> = {
   'Original Packaging Required': 'আসল প্যাকেট লাগবে',
   'Products must be returned in their original box with all warranty cards, user manuals, accessories, and uncompromised serial numbers / barcodes.': 'পণ্য আসল বাক্সে, সব ওয়ারেন্টি কার্ড, ম্যানুয়াল ও এক্সেসরিজসহ এবং সিরিয়াল নম্বর / বারকোড অক্ষত অবস্থায় ফেরত দিতে হবে।',
   'Notification Window': 'জানানোর সময়',
-  'Return claims must be submitted to our support team within 48 hours of receiving the package for prompt handling.': 'পার্সেল পাওয়ার ৪৮ ঘণ্টার মধ্যে আমাদের সাপোর্ট টিমকে রিটার্নের কথা জানাতে হবে।',
+  'You can return a product within 7 days of receiving it. Please report any problem within 48 hours of receiving the package, so we can help you faster.': 'পণ্য হাতে পাওয়ার ৭ দিনের মধ্যে রিটার্ন করতে পারবেন। কোনো সমস্যা হলে পার্সেল পাওয়ার ৪৮ ঘণ্টার মধ্যে জানান, তাহলে আমরা দ্রুত সাহায্য করতে পারব।',
   '4. How to Initiate a Return': '৪. কীভাবে রিটার্ন করবেন',
   'Following these 4 simple steps guarantees swift resolution:': 'দ্রুত সমাধানের জন্য এই ৪টি ধাপ অনুসরণ করুন:',
   'Step 1: Contact our helpline at +880 1329-661250 (WhatsApp or Call) or email support@edgetech.com.bd with your Order ID and photo/video of the issue.': 'ধাপ ১: অর্ডার নম্বর ও সমস্যার ছবি/ভিডিওসহ +880 1329-661250 নম্বরে (WhatsApp বা কল) অথবা support@edgetech.com.bd ঠিকানায় যোগাযোগ করুন।',

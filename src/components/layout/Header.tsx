@@ -39,7 +39,6 @@ export default function Header() {
     }
   }, []);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestOpen, setSuggestOpen] = useState(false); // phone bar or desktop box has focus
   const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -49,7 +48,6 @@ export default function Header() {
   const { count, toggleCart } = useCartStore();
   const { user, isAuthenticated, logout } = useAuthStore();
   const isAdmin = user?.role === 'Admin';
-  const searchRef = useRef<HTMLInputElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const megaMenuRef = useRef<HTMLDivElement>(null);
   const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -95,10 +93,6 @@ export default function Header() {
       return (a.displayOrder || 0) - (b.displayOrder || 0);
     });
   }, [categories]);
-
-  useEffect(() => {
-    if (searchOpen) searchRef.current?.focus();
-  }, [searchOpen]);
 
   useEffect(() => {
     if (!userMenuOpen) return;
@@ -174,7 +168,6 @@ export default function Header() {
 
   const closeSuggestions = () => {
     setSuggestOpen(false);
-    setSearchOpen(false);
     (document.activeElement as HTMLElement | null)?.blur();
   };
 
@@ -182,7 +175,6 @@ export default function Header() {
     e.preventDefault();
     if (searchQuery.trim()) {
       window.location.href = localizePath(`/search?q=${encodeURIComponent(searchQuery)}`, locale);
-      setSearchOpen(false);
     }
   };
 
@@ -219,7 +211,7 @@ export default function Header() {
             <Search size={16} aria-hidden />
             <input
               type="search"
-              placeholder={t.search}
+              placeholder={tr('Search')}
               value={searchQuery}
               onChange={e => { setSearchQuery(e.target.value); setSuggestOpen(true); }}
               onFocus={() => setSuggestOpen(true)}
@@ -307,33 +299,26 @@ export default function Header() {
 
           {/* Actions */}
           <div className={styles.actions}>
-            <a className={styles.callLink} href="tel:+8801329661250" aria-label="Call EdgeTechBD at +880 1329-661250">
+            <a className={`${styles.callLink} ${isAdmin ? styles.callIconOnly : ''}`} href="tel:+8801329661250" aria-label="Call EdgeTechBD at +880 1329-661250">
               <Phone size={18} />
               <span>+880 1329-661250</span>
             </a>
-            {/* Search */}
-            <div className={`${styles.searchWrapper} ${searchOpen ? styles.searchOpen : ''}`}>
-              {searchOpen ? (
-                <form onSubmit={handleSearch} className={styles.searchForm}>
-                  <input
-                    ref={searchRef}
-                    type="text"
-                    className={styles.searchInput}
-                    placeholder={tr('Search cameras, DVRs, accessories...')}
-                    value={searchQuery}
-                    onChange={e => { setSearchQuery(e.target.value); setSuggestOpen(true); }}
-                    onFocus={() => setSuggestOpen(true)}
-                    onBlur={() => setSuggestOpen(false)}
-                  />
-                  <button type="submit" className={styles.searchBtn}><Search size={16} /></button>
-                  <button type="button" onClick={() => setSearchOpen(false)} className={styles.searchClose}><X size={16} /></button>
-                  {suggestOpen && <SearchSuggestions query={searchQuery} onSelect={closeSuggestions} />}
-                </form>
-              ) : (
-                <button onClick={() => setSearchOpen(true)} className={`${styles.iconBtn}`} aria-label="Search">
-                  <Search size={20} />
-                </button>
-              )}
+            {/* Search: always visible on tablets and computers */}
+            <div className={styles.searchWrapper}>
+              <form onSubmit={handleSearch} className={styles.searchForm} role="search">
+                <input
+                  type="search"
+                  className={styles.searchInput}
+                  placeholder={tr('Search')}
+                  aria-label={tr('Search products')}
+                  value={searchQuery}
+                  onChange={e => { setSearchQuery(e.target.value); setSuggestOpen(true); }}
+                  onFocus={() => setSuggestOpen(true)}
+                  onBlur={() => setSuggestOpen(false)}
+                />
+                <button type="submit" className={styles.searchBtn} aria-label={tr('Search')}><Search size={16} /></button>
+                {suggestOpen && <SearchSuggestions query={searchQuery} onSelect={closeSuggestions} />}
+              </form>
             </div>
 
             {/* Cart */}
@@ -463,13 +448,11 @@ export default function Header() {
             ) : (
               <Link href="/auth/login" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('Log in or register')}</Link>
             )}
-            <div className={styles.mobileMenuTools}>
-              <a href="tel:+8801329661250" className={styles.mobileNavLink}><Phone size={18} aria-hidden /> +880 1329-661250</a>
-              <button type="button" onClick={toggleTheme} className={styles.mobileNavLink}>
-                {theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} {theme === 'dark' ? tr('Light mode') : tr('Dark mode')}
-              </button>
-              {BANGLA_PUBLIC && <a href={otherLanguageUrl} className={styles.mobileNavLink}><Languages size={18} aria-hidden /> {locale === 'bn' ? 'English' : 'বাংলা'}</a>}
-            </div>
+            {BANGLA_PUBLIC && (
+              <div className={styles.mobileMenuTools}>
+                <a href={otherLanguageUrl} className={styles.mobileNavLink}><Languages size={18} aria-hidden /> {locale === 'bn' ? 'English' : 'বাংলা'}</a>
+              </div>
+            )}
           </div>
         )}
       </header>

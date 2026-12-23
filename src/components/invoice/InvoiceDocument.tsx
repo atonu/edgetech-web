@@ -120,6 +120,7 @@ const InvoiceDocument = forwardRef<HTMLDivElement, { order: OrderDto; config: In
               <td>
                 <div className={styles.lineName}>{l.name}</div>
                 {l.meta && <div className={styles.lineMeta}>{l.meta}</div>}
+                {l.contents?.map(text => <div key={text} className={styles.lineMeta}>{text}</div>)}
               </td>
               <td className={styles.num}>{l.quantity}</td>
               <td className={styles.num}>{money(l.unitPrice)}</td>

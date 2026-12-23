@@ -1,4 +1,5 @@
 import type { OrderDto } from '@/lib/api';
+import { aggregatePackageItems } from '@/lib/packageItems';
 import type { InvoiceConfig } from './config';
 
 export interface InvoiceLine {
@@ -6,6 +7,8 @@ export interface InvoiceLine {
   kind: 'product' | 'package' | 'service';
   name: string;
   meta?: string;
+  /** Products in a package, one per line: "Camera × 4". */
+  contents?: string[];
   quantity: number;
   unitPrice: number;
   lineTotal: number;
@@ -98,8 +101,9 @@ export function buildInvoice(order: OrderDto, cfg: InvoiceConfig): InvoiceData {
       key: `k-${pkg.packageId}-${i}`,
       kind: 'package',
       name: `${pkg.name} (package)`,
-      meta: cfg.show.packageComponents
-        ? pkg.items.map(pi => `${pi.productName}${pi.quantity > 1 ? ` ×${pi.quantity}` : ''}`).join(', ')
+      meta: cfg.show.packageComponents && pkg.quantity > 1 ? 'Each package has:' : undefined,
+      contents: cfg.show.packageComponents
+        ? aggregatePackageItems(pkg.items).map(pi => `${pi.productName} × ${pi.quantity}`)
         : undefined,
       quantity: pkg.quantity,
       unitPrice: listPrice,

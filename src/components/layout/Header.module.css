@@ -246,8 +246,9 @@
 .actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .desktopLogin {
@@ -274,6 +275,17 @@
 
 .callLink svg {
   flex: none;
+}
+
+/* Admins have one more menu link, so their header has no room for the number. */
+.callIconOnly span { display: none; }
+
+/* A long first name must not push the search field out. */
+.userBtn span {
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .iconBtn {
@@ -312,12 +324,12 @@
 }
 
 /* Search */
-.searchWrapper { display: flex; align-items: center; }
-.searchOpen { flex: 1; max-width: 360px; }
-.searchForm { position: relative; display: flex; align-items: center; gap: 6px; background: var(--color-surface-2); border: 1.5px solid var(--color-primary); border-radius: var(--radius-full); padding: 4px 8px; width: 100%; }
+.searchWrapper { display: flex; align-items: center; flex: 0 1 210px; width: 210px; min-width: 130px; }
+.searchForm { position: relative; display: flex; align-items: center; gap: 6px; background: var(--color-surface-2); border: 1.5px solid var(--color-glass-border); border-radius: var(--radius-full); padding: 5px 10px; width: 100%; }
+.searchForm:focus-within { border-color: var(--color-primary); }
 .searchInput { background: none; border: none; outline: none; color: var(--color-text); font-size: 0.9rem; flex: 1; min-width: 0; }
-.searchBtn, .searchClose { display: flex; align-items: center; padding: 4px; color: var(--color-text-muted); border-radius: var(--radius-xs); }
-.searchBtn:hover, .searchClose:hover { color: var(--color-primary); }
+.searchBtn { display: flex; align-items: center; padding: 4px; color: var(--color-text-muted); border-radius: var(--radius-xs); }
+.searchBtn:hover { color: var(--color-primary); }
 
 /* User Menu */
 .userMenu { position: relative; }
@@ -559,7 +571,15 @@
   padding-left: 18px;
 }
 
-@media (max-width: 960px) {
+/* Between the full header and the phone layout, make room for the search field:
+   first the phone number becomes an icon, then the links move into the menu button. */
+@media (max-width: 1500px) {
+  .inner { gap: 12px; }
+  .navLink { padding-left: 10px; padding-right: 10px; }
+  .callLink span { display: none; }
+}
+
+@media (max-width: 1199px) {
   .header {
     background: var(--color-surface) !important;
     backdrop-filter: none !important;
@@ -567,6 +587,8 @@
   }
   .nav { display: none; }
   .mobileMenuBtn { display: flex; }
+  .mobileSearch { display: none; }
+  .searchWrapper { flex-basis: 340px; width: 340px; }
   .mobileMenu {
     display: flex;
     background: var(--color-surface);
@@ -629,7 +651,7 @@
   }
 }
 
-/* ===== Phone layout: [logo | search bar | menu] on top, floating bottom bar ===== */
+/* ===== Phone layout: [logo | search bar | call | light/dark | menu] on top, floating bottom bar ===== */
 .phoneSearch,
 .bottomNav {
   display: none;
@@ -642,15 +664,20 @@
   .headerHidden {
     transform: translateY(-100%);
   }
-  .inner { gap: 10px; }
-  .logo { font-size: 0.9rem; gap: 6px; }
-  .logoIcon { width: 34px; height: 34px; }
+  /* A smaller logo leaves more room for the search field. */
+  .inner { gap: 8px; }
+  .logo { font-size: 0.78rem; gap: 4px; }
+  .logoIcon { width: 30px; height: 30px; }
+
+  /* The call button matches the light/dark switch beside it. */
+  .callLink {
+    border: 1px solid var(--color-glass-border);
+    background: var(--color-surface-2);
+  }
 
   /* On phones these are in the bottom menu or the menu button. */
-  .callLink,
   .searchWrapper,
   .cartBtn,
-  .themeBtn,
   .userMenu,
   .desktopLogin,
   .desktopLanguage,
@@ -738,7 +765,10 @@
 }
 
 @media (max-width: 360px) {
-  .logoText { font-size: 0.8rem; }
+  .logoText { font-size: 0.72rem; }
+}
+/* Keeps the whole word "Search" visible on common phone widths. */
+@media (max-width: 400px) {
   .phoneSearch { padding: 0 10px; }
 }
 

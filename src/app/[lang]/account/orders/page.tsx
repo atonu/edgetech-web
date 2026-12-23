@@ -61,7 +61,6 @@ function PayAgainLink({ order }: { order: OrderDto }) {
     <Link
       href={`/checkout/payment-failed?orderNumber=${encodeURIComponent(order.orderNumber!)}&reason=${reason}`}
       className="btn btn-primary btn-sm"
-      style={{ marginTop: 6 }}
     >
       {tr('Pay now')}
     </Link>
@@ -173,7 +172,7 @@ export default function AccountOrdersPage() {
                               <button type="button" className={styles.linkButton} onClick={() => toggle(order.id)}>
                                 {summarizeLines(order, tr)} · {open ? tr('Hide details') : tr('View details')}
                               </button>
-                              <div style={{ marginTop: 6 }}>
+                              <div className={styles.orderActions}>
                                 <ShowInvoiceButton order={order} />
                                 {canPayAgain(order) && <PayAgainLink order={order} />}
                               </div>

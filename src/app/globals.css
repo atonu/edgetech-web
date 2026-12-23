@@ -136,7 +136,8 @@
 /* ===== RESET ===== */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { scroll-behavior: smooth; font-size: 16px; }
+/* text-size-adjust: iPhones otherwise enlarge long texts, for example on invoices. */
+html { scroll-behavior: smooth; font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* ponytail: whole-site 90% scale on desktop, same as the browser's 90% zoom. Sizes are mostly px,
    so this beats touching every rule. Side effect: 100vh min-heights render at 90% of the screen. */

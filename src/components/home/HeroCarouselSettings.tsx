@@ -276,30 +276,6 @@ export default function HeroCarouselSettings({ carousel, onSaved }: Props) {
 
                   <div className={styles.fields}>
                     <div>
-                      <label className={styles.label}>Headline</label>
-                      <textarea
-                        className={styles.textarea}
-                        rows={2}
-                        value={slide.title}
-                        onChange={e => patchSlide(index, { title: e.target.value })}
-                        placeholder="Secure Your World&#10;With Smart Surveillance"
-                      />
-                      <div className={styles.hint}>
-                        Press Enter for a line break — the second line is shown in the accent colour.
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className={styles.label}>Subtitle</label>
-                      <input
-                        className={styles.input}
-                        value={slide.subtitle}
-                        onChange={e => patchSlide(index, { subtitle: e.target.value })}
-                        placeholder="Short supporting line"
-                      />
-                    </div>
-
-                    <div>
                       <label className={styles.label}>Navigation link</label>
                       <input
                         className={styles.input}

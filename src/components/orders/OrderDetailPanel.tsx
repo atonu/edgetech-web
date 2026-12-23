@@ -3,6 +3,7 @@
 import { useTr } from '@/i18n/LocaleProvider';
 import { Package } from 'lucide-react';
 import type { OrderDto } from '@/lib/api';
+import { aggregatePackageItems } from '@/lib/packageItems';
 import styles from './OrderDetailPanel.module.css';
 
 /**
@@ -82,9 +83,10 @@ export default function OrderDetailPanel({ order, showAdminNote = true, showSide
                         <div className={styles.itemThumbPlaceholder}><Package size={15} /></div>
                         <div>
                           <div className={styles.itemName}>{pkg.name}</div>
-                          <div className={`${styles.itemMeta} ${styles.packageContents}`} title={pkg.items.map(i => i.productName).join(', ')}>
-                            Package: {pkg.items.map(i => `${i.productName}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')}
-                          </div>
+                          {pkg.quantity > 1 && <div className={styles.itemMeta}>{tr('Each package has:')}</div>}
+                          <ul className={styles.packageContents}>
+                            {aggregatePackageItems(pkg.items).map(i => <li key={i.productId}>{i.productName} × {i.quantity}</li>)}
+                          </ul>
                         </div>
                       </div>
                     </td>

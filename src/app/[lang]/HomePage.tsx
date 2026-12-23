@@ -265,6 +265,7 @@ export default function HomePage({ initial }: { initial: HomeData }) {
                   setFlashSaleEnabled(updated.flashSaleEnabled ?? true);
                 }}
               />
+              <h1 className="sr-only">{tr('CCTV cameras and networking products in Bangladesh')}</h1>
               <AnimatePresence initial={false} custom={slideDirection}>
                 <motion.div
                   key={`slide-${activeIndex}`}
@@ -288,19 +289,6 @@ export default function HomePage({ initial }: { initial: HomeData }) {
                   )}
                   <div className={styles.heroImageMask} />
 
-                  <div className={styles.heroSlideContent}>
-                    <div className={styles.heroText}>
-                      <h1 className={styles.heroTitle}>
-                        {(activeSlide?.title ?? '').split('\n').map((line, i) => (
-                          <span key={i}>
-                            {i === 1 ? <span className="gradient-text">{line}</span> : line}
-                            {i === 0 && <br />}
-                          </span>
-                        ))}
-                      </h1>
-                      {/* <p className={styles.heroSubtitle}>{activeSlide?.subtitle}</p> */}
-                    </div>
-                  </div>
                   {/* The whole slide opens its navigation link. */}
                   {activeSlide?.ctaLink && (
                     <Link
