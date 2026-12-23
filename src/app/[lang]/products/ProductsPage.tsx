@@ -4,8 +4,11 @@ import { useRouter, useSearchParams } from '@/i18n/navigation';
 import { SlidersHorizontal, Grid3X3, LayoutList, ChevronDown, X, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCard from '@/components/products/ProductCard';
 import ProductCardSkeleton from '@/components/products/ProductCardSkeleton';
-import { BrandDto, CategoryDto, PagedResult, ProductListDto, brandsApi, categoriesApi, productsApi } from '@/lib/api';
-import { MAX_PRICE_FILTER, PRODUCTS_PAGE_SIZE, productQueryKey, productQueryParams, readProductFilters } from '@/lib/productQuery';
+import ProductFilterFields, { type FilterChange } from '@/components/products/ProductFilterFields';
+import Sheet from '@/components/ui/Sheet';
+import { useTr } from '@/i18n/LocaleProvider';
+import { BrandDto, CategoryDto, PagedResult, ProductFacetsDto, ProductListDto, brandsApi, categoriesApi, productsApi } from '@/lib/api';
+import { PRODUCTS_PAGE_SIZE, facetParams, productQueryKey, productQueryParams, readProductFilters } from '@/lib/productQuery';
 import { itemFromProduct, trackSearch, trackViewItemList } from '@/lib/gtm';
 import styles from './products.module.css';
 
@@ -17,14 +20,18 @@ const sortOptions = [
   { value: 'popular', label: 'Most Popular' },
 ];
 
+const hasProducts = (category: CategoryDto) => (category.productCount ?? 1) > 0; // an older API sends no count: show it
+
 interface Props {
   /** First result, loaded on the server. Null when the API could not be reached. */
   initial: { key: string; result: PagedResult<ProductListDto> } | null;
   initialCategories: CategoryDto[];
   initialBrands: BrandDto[];
+  initialFacets: ProductFacetsDto | null;
 }
 
-export default function ProductsPage({ initial, initialCategories, initialBrands }: Props) {
+export default function ProductsPage({ initial, initialCategories, initialBrands, initialFacets }: Props) {
+  const tr = useTr();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -36,11 +43,13 @@ export default function ProductsPage({ initial, initialCategories, initialBrands
   const [categoryOptions, setCategoryOptions] = useState<CategoryDto[]>(initialCategories);
   const [brandOptions, setBrandOptions] = useState<BrandDto[]>(initialBrands);
 
-  // The address bar holds every filter except the price range.
+  const [facets, setFacets] = useState<ProductFacetsDto | null>(initialFacets);
+
+  // The address bar holds every filter.
   const filters = readProductFilters(key => searchParams.get(key), categoryOptions);
   const {
     category: selectedCategorySlug, subcategory: selectedSubcategorySlug, brand: selectedBrand,
-    onSale, featured, sort: sortBy, page: currentPage, search: urlQ,
+    minPrice, maxPrice, resolution, placement, onSale, featured, sort: sortBy, page: currentPage, search: urlQ,
   } = filters;
   const selectedCategoryOption = categoryOptions.find(category => category.slug === selectedCategorySlug);
   const subcategoryOptions = selectedCategoryOption?.subCategories ?? [];
@@ -49,7 +58,6 @@ export default function ProductsPage({ initial, initialCategories, initialBrands
   const [showFilters, setShowFilters] = useState(false);
 
   const [search, setSearch] = useState(urlQ);
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, MAX_PRICE_FILTER]);
 
   // Sync search input if URL changes externally
   useEffect(() => {
@@ -91,22 +99,9 @@ export default function ProductsPage({ initial, initialCategories, initialBrands
     return () => clearTimeout(timer);
   }, [search]);
 
-  const handleCategoryClick = (slug: string) => {
-    const next = selectedCategorySlug === slug ? null : slug;
-    updateUrlParams({ category: next, subcategory: null });
-  };
-
-  const handleSubcategoryClick = (slug: string) => {
-    updateUrlParams({
-      category: selectedCategorySlug,
-      subcategory: selectedSubcategorySlug === slug ? null : slug,
-    });
-  };
-
-  const handleBrandClick = (slug: string) => {
-    const next = selectedBrand === slug ? null : slug;
-    updateUrlParams({ brand: next });
-  };
+  // A new category starts without the camera filters, which may not exist there.
+  const handleFilterChange = (change: FilterChange) =>
+    updateUrlParams('category' in change ? { ...change, subcategory: null, resolution: null, placement: null } : change);
 
   const handleSortChange = (newSort: string) => {
     updateUrlParams({ sort: newSort === 'newest' ? null : newSort });
@@ -119,17 +114,16 @@ export default function ProductsPage({ initial, initialCategories, initialBrands
 
   const clearFilters = () => {
     setSearch('');
-    setPriceRange([0, MAX_PRICE_FILTER]);
     router.push('/products', { scroll: false });
   };
 
-  const requestKey = productQueryKey(filters, priceRange);
+  const requestKey = productQueryKey(filters);
   const loading = requestKey !== resolvedRequestKey;
 
   // Fetch products from the API whenever filters/page change
   useEffect(() => {
     let active = true;
-    productsApi.getAll(productQueryParams(filters, priceRange)).then(res => {
+    productsApi.getAll(productQueryParams(filters)).then(res => {
       if (!active) return;
       setProducts(res.data.items);
       setTotalCount(res.data.totalCount);
@@ -155,12 +149,30 @@ export default function ProductsPage({ initial, initialCategories, initialBrands
     return () => { active = false; };
   }, [requestKey]);
 
-  const activeFilterCount = [urlQ, selectedCategorySlug, selectedSubcategorySlug, selectedBrand, onSale, featured].filter(Boolean).length;
+  // Filter choices follow the category and the search words.
+  const facetKey = JSON.stringify(facetParams(filters));
+  useEffect(() => {
+    let active = true;
+    productsApi.getFacets(JSON.parse(facetKey)).then(res => { if (active) setFacets(res.data); }).catch(() => {});
+    return () => { active = false; };
+  }, [facetKey]);
+
+  const activeFilterCount = [urlQ, selectedCategorySlug, selectedSubcategorySlug, selectedBrand, minPrice || maxPrice, resolution, placement, onSale, featured].filter(Boolean).length;
 
   const heading = [
     brandOptions.find(b => b.slug === selectedBrand)?.name,
-    (subcategoryOptions.find(c => c.slug === selectedSubcategorySlug) ?? selectedCategoryOption)?.name,
-  ].filter(Boolean).join(' ') || (onSale ? 'Products on Sale' : featured ? 'Featured Products' : 'Products');
+    tr((subcategoryOptions.find(c => c.slug === selectedSubcategorySlug) ?? selectedCategoryOption)?.name ?? ''),
+  ].filter(Boolean).join(' ') || tr(onSale ? 'Products on Sale' : featured ? 'Featured Products' : 'Products');
+
+  const filterFields = (
+    <ProductFilterFields
+      filters={filters}
+      categories={categoryOptions.filter(hasProducts)}
+      brands={brandOptions}
+      facets={facets}
+      onChange={handleFilterChange}
+    />
+  );
 
   return (
     <div className={styles.productsPage}>
@@ -169,29 +181,29 @@ export default function ProductsPage({ initial, initialCategories, initialBrands
         <div className={styles.pageHeader}>
           <div>
             <h1>{heading}</h1>
-            <p className="text-muted">{loading ? 'Loading…' : `${totalCount} products found`}</p>
+            <p className="text-muted">{loading ? tr('Loading…') : tr('{count} products found', { count: totalCount })}</p>
           </div>
           <div className={styles.headerControls}>
+            <button type="button" className={styles.filterToggle} onClick={() => setShowFilters(true)}>
+              <SlidersHorizontal size={16} aria-hidden /> {tr('Filters')}
+              {activeFilterCount > 0 && <span className={styles.filterBadge}>{activeFilterCount}</span>}
+            </button>
             <div className={styles.sortWrap}>
-              <select value={sortBy} onChange={e => handleSortChange(e.target.value)} className={styles.sortSelect}>
+              <select aria-label={tr('Sort')} value={sortBy} onChange={e => handleSortChange(e.target.value)} className={styles.sortSelect}>
                 {sortOptions.map(o => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
+                  <option key={o.value} value={o.value}>{tr(o.label)}</option>
                 ))}
               </select>
               <ChevronDown size={14} className={styles.sortIcon} />
             </div>
             <div className={styles.viewToggle}>
-              <button className={`${styles.viewBtn} ${viewMode === 'grid' ? styles.viewBtnActive : ''}`} onClick={() => setViewMode('grid')}>
+              <button className={`${styles.viewBtn} ${viewMode === 'grid' ? styles.viewBtnActive : ''}`} onClick={() => setViewMode('grid')} aria-label={tr('Grid view')}>
                 <Grid3X3 size={16} />
               </button>
-              <button className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`} onClick={() => setViewMode('list')}>
+              <button className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`} onClick={() => setViewMode('list')} aria-label={tr('List view')}>
                 <LayoutList size={16} />
               </button>
             </div>
-            <button className={`${styles.filterToggle} btn btn-ghost btn-sm`} onClick={() => setShowFilters(!showFilters)}>
-              <SlidersHorizontal size={16} />
-              Filters {activeFilterCount > 0 && <span className={styles.filterBadge}>{activeFilterCount}</span>}
-            </button>
           </div>
         </div>
 
@@ -201,89 +213,51 @@ export default function ProductsPage({ initial, initialCategories, initialBrands
             <Search size={16} />
             <input
               type="text"
-              placeholder="Search products..."
+              placeholder={tr('Search products...')} aria-label={tr('Search products...')}
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
-            {search && <button onClick={() => setSearch('')}><X size={14} /></button>}
+            {search && <button type="button" onClick={() => setSearch('')} aria-label={tr('Clear search')}><X size={14} /></button>}
           </div>
         </div>
 
+        {subcategoryOptions.some(hasProducts) && (
+          <div className={styles.subcategories}>
+            <button type="button" aria-pressed={!selectedSubcategorySlug} className={styles.filterOption} onClick={() => updateUrlParams({ subcategory: null })}>
+              {tr('All')}
+            </button>
+            {subcategoryOptions.filter(hasProducts).map(subcategory => (
+              <button
+                type="button"
+                key={subcategory.id}
+                aria-pressed={selectedSubcategorySlug === subcategory.slug}
+                className={styles.filterOption}
+                // An old link can name only the subcategory, so the parent is written too.
+                onClick={() => updateUrlParams({ category: selectedCategorySlug, subcategory: subcategory.slug })}
+              >
+                {tr(subcategory.name)}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className={styles.content}>
-          {/* Sidebar Filters */}
-          <aside className={`${styles.sidebar} ${showFilters ? styles.sidebarOpen : ''}`}>
+          {/* Computers: filters beside the products. Phones: the slide-up panel at the end. */}
+          <aside className={styles.sidebar}>
             <div className={styles.filterCard}>
               <div className={styles.filterHeader}>
-                <h4>Filters</h4>
-                {activeFilterCount > 0 && (
-                  <button className={styles.clearBtn} onClick={clearFilters}>Clear All</button>
-                )}
+                <h4>{tr('Filters')}</h4>
+                {activeFilterCount > 0 && <button type="button" className={styles.clearBtn} onClick={clearFilters}>{tr('Clear all')}</button>}
               </div>
-
-              {/* Search (Desktop only) */}
-              <div className={`${styles.filterGroup} ${styles.desktopSearchGroup}`}>
-                <label className={styles.filterLabel}>Search</label>
+              <div className={styles.filterGroup}>
+                <span className={styles.filterLabel}>{tr('Search')}</span>
                 <div className={styles.searchInput}>
                   <Search size={14} />
-                  <input type="text" placeholder="Search products..." value={search} onChange={e => setSearch(e.target.value)} />
-                  {search && <button onClick={() => setSearch('')}><X size={12} /></button>}
+                  <input type="text" placeholder={tr('Search products...')} aria-label={tr('Search products...')} value={search} onChange={e => setSearch(e.target.value)} />
+                  {search && <button type="button" onClick={() => setSearch('')} aria-label={tr('Clear search')}><X size={12} /></button>}
                 </div>
               </div>
-
-              {/* Categories */}
-              <div className={styles.filterGroup}>
-                <label className={styles.filterLabel}>Category</label>
-                <div className={styles.filterOptions}>
-                  {categoryOptions.map(cat => (
-                    <button key={cat.slug ?? cat.name} className={`${styles.filterOption} ${selectedCategorySlug === cat.slug ? styles.filterOptionActive : ''}`}
-                      onClick={() => handleCategoryClick(cat.slug ?? cat.name)}>
-                      {cat.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {subcategoryOptions.length > 0 && (
-                <div className={styles.filterGroup}>
-                  <label className={styles.filterLabel}>Subcategory</label>
-                  <div className={styles.filterOptions}>
-                    {subcategoryOptions.map(subcategory => (
-                      <button
-                        key={subcategory.slug ?? subcategory.name}
-                        className={`${styles.filterOption} ${selectedSubcategorySlug === subcategory.slug ? styles.filterOptionActive : ''}`}
-                        onClick={() => handleSubcategoryClick(subcategory.slug ?? subcategory.name)}
-                      >
-                        {subcategory.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Brands */}
-              <div className={styles.filterGroup}>
-                <label className={styles.filterLabel}>Brand</label>
-                <div className={styles.filterOptions}>
-                  {brandOptions.map(brand => (
-                    <button key={brand.slug} className={`${styles.filterOption} ${selectedBrand === brand.slug ? styles.filterOptionActive : ''}`}
-                      onClick={() => handleBrandClick(brand.slug)}>
-                      {brand.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Price Range */}
-              <div className={styles.filterGroup}>
-                <label className={styles.filterLabel}>Price Range</label>
-                <div className={styles.priceInputs}>
-                  <input type="number" placeholder="Min" value={priceRange[0] || ''} className="input"
-                    onChange={e => setPriceRange([Number(e.target.value) || 0, priceRange[1]])} />
-                  <span>—</span>
-                  <input type="number" placeholder="Max" value={priceRange[1] === MAX_PRICE_FILTER ? '' : priceRange[1]} className="input"
-                    onChange={e => setPriceRange([priceRange[0], Number(e.target.value) || MAX_PRICE_FILTER])} />
-                </div>
-              </div>
+              {filterFields}
             </div>
           </aside>
 
@@ -296,9 +270,9 @@ export default function ProductsPage({ initial, initialCategories, initialBrands
             ) : products.length === 0 ? (
               <div className={styles.emptyState}>
                 <Search size={48} />
-                <h3>No products found</h3>
-                <p className="text-muted">Try adjusting your filters or search term</p>
-                <button className="btn btn-primary" onClick={clearFilters}>Clear Filters</button>
+                <h3>{tr('No products found')}</h3>
+                <p className="text-muted">{tr('Try fewer filters or other search words')}</p>
+                <button className="btn btn-primary" onClick={clearFilters}>{tr('Clear all')}</button>
               </div>
             ) : (
               <>
@@ -315,15 +289,15 @@ export default function ProductsPage({ initial, initialCategories, initialBrands
                       disabled={currentPage <= 1}
                       onClick={() => handlePageChange(currentPage - 1)}
                     >
-                      <ChevronLeft size={16} /> Prev
+                      <ChevronLeft size={16} /> {tr('Previous')}
                     </button>
-                    <span className={styles.pageIndicator}>Page {currentPage} of {totalPages}</span>
+                    <span className={styles.pageIndicator}>{tr('Page {page} of {total}', { page: currentPage, total: totalPages })}</span>
                     <button
                       className="btn btn-ghost btn-sm"
                       disabled={currentPage >= totalPages}
                       onClick={() => handlePageChange(currentPage + 1)}
                     >
-                      Next <ChevronRight size={16} />
+                      {tr('Next')} <ChevronRight size={16} />
                     </button>
                   </div>
                 )}
@@ -332,6 +306,21 @@ export default function ProductsPage({ initial, initialCategories, initialBrands
           </div>
         </div>
       </div>
+
+      {showFilters && (
+        <Sheet
+          title={tr('Filters')}
+          onClose={() => setShowFilters(false)}
+          footer={<>
+            <button type="button" className="btn btn-ghost" onClick={clearFilters} disabled={activeFilterCount === 0}>{tr('Clear all')}</button>
+            <button type="button" className={`btn btn-primary ${styles.showResults}`} onClick={() => setShowFilters(false)}>
+              {loading ? tr('Loading…') : tr('Show {count} products', { count: totalCount })}
+            </button>
+          </>}
+        >
+          {filterFields}
+        </Sheet>
+      )}
     </div>
   );
 }

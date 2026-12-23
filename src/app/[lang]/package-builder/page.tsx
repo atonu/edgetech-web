@@ -3,6 +3,8 @@ import { useState, useMemo, useEffect } from 'react';
 import { Package, ShoppingCart } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { ProductListDto, packageBuilderApi } from '@/lib/api';
+import { useLocale, useTr } from '@/i18n/LocaleProvider';
+import { formatTaka } from '@/lib/money';
 import { trackPackageBuild } from '@/lib/gtm';
 import { Skeleton } from '@/components/ui/Skeleton';
 import SolutionBuilder, { sections, buildProductsByBase } from '@/components/builder/SolutionBuilder';
@@ -10,15 +12,17 @@ import toast from 'react-hot-toast';
 import styles from './builder.module.css';
 
 export default function PackageBuilderPage() {
+  const tr = useTr();
   const [selectedProducts, setSelectedProducts] = useState<Record<string, ProductListDto>>({});
   const [productsByBase, setProductsByBase] = useState<Record<string, ProductListDto[]>>({});
   const [loading, setLoading] = useState(true);
   const { addItem } = useCartStore();
+  const locale = useLocale();
 
   useEffect(() => {
     packageBuilderApi.getSlots()
       .then(res => setProductsByBase(buildProductsByBase(res.data)))
-      .catch(() => toast.error('Failed to load solution builder products.'))
+      .catch(() => toast.error(tr('Failed to load products. Please refresh the page.')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -65,7 +69,7 @@ export default function PackageBuilderPage() {
   const handleAddAllToCart = () => {
     Object.values(selectedProducts).forEach(p => addItem(p, 1, 'package_builder'));
     trackPackageBuild(filledSlots, totalPrice);
-    toast.success(`${filledSlots} items added to cart!`);
+    toast.success(tr('{count} items added to cart', { count: filledSlots }));
   };
 
   return (
@@ -74,9 +78,8 @@ export default function PackageBuilderPage() {
         {/* Header */}
         <div className={styles.header}>
           <div>
-            <span className="section-label"><Package size={14} /> Solution Builder</span>
-            <h1><span className="gradient-text">Build Your Solution</span></h1>
-            <p className="text-muted">Select components for each slot to configure your complete security and IT setup.</p>
+            <h1><span className="gradient-text">{tr('Build Your Solution')}</span></h1>
+            <p className="text-muted">{tr('Pick a product for each part of your setup.')}</p>
           </div>
         </div>
 
@@ -110,16 +113,16 @@ export default function PackageBuilderPage() {
             {/* Summary Sidebar */}
             <div className={styles.sidebar}>
               <div className={styles.summaryCard}>
-                <h3><Package size={18} /> Package Summary</h3>
+                <h3><Package size={18} /> {tr('Your setup')}</h3>
                 <div className="divider" style={{ margin: '14px 0' }} />
                 <div className={styles.summaryStats}>
                   <div className={styles.statItem}>
                     <span className={styles.statValue}>{filledSlots}</span>
-                    <span className={styles.statLabel}>Components</span>
+                    <span className={styles.statLabel}>{tr('Products')}</span>
                   </div>
                   <div className={styles.statItem}>
                     <span className={styles.statValue}>{Math.max(sections.length - selectedSectionCount, 0)}</span>
-                    <span className={styles.statLabel}>Categories left</span>
+                    <span className={styles.statLabel}>{tr('Parts left')}</span>
                   </div>
                 </div>
 
@@ -128,7 +131,7 @@ export default function PackageBuilderPage() {
                     {groupedSelectedProducts.map(({ product, count, keys }) => {
                       const sectionKey = keys[0].split('_')[0];
                       const section = sections.find(s => s.key === sectionKey);
-                      const label = section ? section.label : 'Item';
+                      const label = section ? tr(section.label) : '';
 
                       return (
                         <div key={`${label}-${product.id}`} className={styles.selectedItem}>
@@ -137,7 +140,7 @@ export default function PackageBuilderPage() {
                             <span className={styles.selectedItemName}>{product.name}</span>
                             <div className={styles.selectedItemMeta}>
                               <span className={styles.selectedItemCount}>× {count}</span>
-                              <span className={styles.selectedItemPrice}>৳{((product.discountPrice ?? product.price) * count).toLocaleString()}</span>
+                              <span className={styles.selectedItemPrice}>{formatTaka((product.discountPrice ?? product.price) * count, locale)}</span>
                             </div>
                           </div>
                         </div>
@@ -148,14 +151,14 @@ export default function PackageBuilderPage() {
 
                 <div className="divider" style={{ margin: '14px 0' }} />
                 <div className={styles.totalRow}>
-                  <span>Total</span>
-                  <span className={styles.totalPrice}>৳{totalPrice.toLocaleString()}</span>
+                  <span>{tr('Total')}</span>
+                  <span className={styles.totalPrice}>{formatTaka(totalPrice, locale)}</span>
                 </div>
 
                 <div className={styles.sidebarActions}>
                   <button className="btn btn-primary btn-lg w-full" style={{ justifyContent: 'center' }}
                     disabled={filledSlots === 0} onClick={handleAddAllToCart}>
-                    <ShoppingCart size={18} /> Add All to Cart
+                    <ShoppingCart size={18} /> {tr('Add all to cart')}
                   </button>
                 </div>
               </div>

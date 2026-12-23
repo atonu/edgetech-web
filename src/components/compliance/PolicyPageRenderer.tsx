@@ -1,4 +1,5 @@
 'use client';
+import { useTr } from '@/i18n/LocaleProvider';
 import React from 'react';
 import {
   ShieldCheck,
@@ -49,6 +50,7 @@ function getSectionIcon(slug: string, title: string, index: number) {
 }
 
 export default function PolicyPageRenderer({ slug, defaultBadgeIcon }: PolicyPageRendererProps) {
+  const tr = useTr();
   const { page, loading, updateField, addSection, deleteSection } = usePolicyPage(slug);
 
   if (loading && !page) {
@@ -73,8 +75,8 @@ export default function PolicyPageRenderer({ slug, defaultBadgeIcon }: PolicyPag
     return (
       <div className={styles.pageContainer}>
         <div className="container" style={{ textAlign: 'center', padding: '60px 0' }}>
-          <h2>Page Not Found</h2>
-          <p style={{ color: 'var(--text-muted)' }}>The requested policy page could not be loaded.</p>
+          <h2>{tr('Page not found')}</h2>
+          <p style={{ color: 'var(--text-muted)' }}>{tr('This page could not be loaded.')}</p>
         </div>
       </div>
     );
@@ -119,7 +121,7 @@ export default function PolicyPageRenderer({ slug, defaultBadgeIcon }: PolicyPag
               onSave={(val) => updateField('lastUpdated', val)}
               label="Last Updated Date"
             >
-              Last Updated: {page.lastUpdated}
+              {tr('Last updated: {date}', { date: tr(page.lastUpdated) })}
             </AdminEditableText>
           ) : (
             <AdminEditableText

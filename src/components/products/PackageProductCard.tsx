@@ -5,7 +5,7 @@ import { useRouter } from '@/i18n/navigation';
 import { useLocale, useT } from '@/i18n/LocaleProvider';
 import { Package as PackageIcon, ShoppingCart } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
-import { PackageDto } from '@/lib/api';
+import { PackageDto, packageCanOrder } from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getImageUrl } from '@/lib/imageUrl';
 import { formatTaka } from '@/lib/money';
@@ -24,6 +24,7 @@ export default function PackageProductCard({ pkg }: Props) {
   const discount = pkg.regularPrice > pkg.packagePrice
     ? Math.round((1 - pkg.packagePrice / pkg.regularPrice) * 100)
     : 0;
+  const canOrder = packageCanOrder(pkg);
   const productCount = aggregatePackageItems(pkg.items).length;
   const unitCount = pkg.items.reduce((total, item) => total + item.quantity, 0);
 
@@ -61,15 +62,18 @@ export default function PackageProductCard({ pkg }: Props) {
             {discount > 0 && <span className={styles.original}>{formatTaka(pkg.regularPrice, locale)}</span>}
           </div>
           <h3 className={styles.name}>{pkg.name}</h3>
-          <div className={styles.details}><span>{t.packageContents(productCount, unitCount)}</span></div>
+          <div className={styles.details}>
+            <span>{t.packageContents(productCount, unitCount)}</span>
+            {!canOrder && <span className={styles.outOfStock}>{t.availability.OutOfStock}</span>}
+          </div>
         </div>
       </Link>
 
       <div className={styles.actions}>
-        <button type="button" className={styles.orderBtn} onClick={handleOrder}>{t.order}</button>
-        <button type="button" className={styles.cartBtn} onClick={handleAddToCart} aria-label={`${t.addToCart}: ${pkg.name}`} title={t.addToCart}>
-          <ShoppingCart size={17} aria-hidden />
-        </button>
+        <button type="button" className={styles.orderBtn} onClick={handleOrder} disabled={!canOrder}>{canOrder ? t.order : t.availability.OutOfStock}</button>
+        {canOrder && <button type="button" className={styles.cartBtn} onClick={handleAddToCart} aria-label={`${t.addToCart}: ${pkg.name}`} title={t.addToCart}>
+          <ShoppingCart size={26} aria-hidden />
+        </button>}
       </div>
     </article>
   );

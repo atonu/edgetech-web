@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import JsonLd from '@/components/JsonLd';
-import type { BrandDto, CategoryDto, PagedResult, ProductListDto } from '@/lib/api';
-import { productQueryKey, productQueryParams, readProductFilters } from '@/lib/productQuery';
+import type { BrandDto, CategoryDto, PagedResult, ProductFacetsDto, ProductListDto } from '@/lib/api';
+import { facetParams, productQueryKey, productQueryParams, readProductFilters } from '@/lib/productQuery';
 import { breadcrumbJsonLd, pageMetadata, toLocale } from '@/lib/seo';
 import { fetchApi } from '@/lib/server/fetchApi';
 import ProductsPage from './ProductsPage';
@@ -52,14 +52,21 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   });
 }
 
+function toQuery(params: Record<string, string | number | boolean | undefined>) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) query.set(key, String(value));
+  }
+  return query;
+}
+
 export default async function Page({ searchParams }: Props) {
   const view = await load(searchParams);
   const { filters, category } = view;
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(productQueryParams(filters))) {
-    if (value !== undefined) query.set(key, String(value));
-  }
-  const products = await fetchApi<PagedResult<ProductListDto>>(`/products?${query}`);
+  const [products, facets] = await Promise.all([
+    fetchApi<PagedResult<ProductListDto>>(`/products?${toQuery(productQueryParams(filters))}`),
+    fetchApi<ProductFacetsDto>(`/products/facets?${toQuery(facetParams(filters))}`),
+  ]);
   return (
     <>
       {category?.slug && (
@@ -73,6 +80,7 @@ export default async function Page({ searchParams }: Props) {
         initial={products.data && { key: productQueryKey(filters), result: products.data }}
         initialCategories={view.categories ?? []}
         initialBrands={view.brands ?? []}
+        initialFacets={facets.data}
       />
     </>
   );

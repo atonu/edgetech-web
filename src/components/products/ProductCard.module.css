@@ -141,7 +141,7 @@
 }
 
 .orderBtn {
-  flex: 1;
+  flex: 1 1 60%; /* grows to the full row when the cart button is not shown */
   min-width: 0;
   padding: 6px 8px;
   background: var(--color-buy);
@@ -157,7 +157,8 @@
 }
 
 .cartBtn {
-  flex: 0 0 44px;
+  flex: 0 1 40%;
+  min-width: 0;
   background: transparent;
   border: 1px solid var(--color-surface-3);
   color: var(--color-text);

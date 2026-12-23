@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { BANGLA_PUBLIC, defaultLocale, isLocale, localizePath, type Locale } from '@/i18n/config';
 import type { PackageDto, ProductAvailability, ProductDto } from './api';
-import { productAvailability } from './api';
+import { packageCanOrder, productAvailability } from './api';
 
 /** The one address Google should index. The www address points here through canonical links. */
 export const SITE_URL = 'https://edgetech.com.bd';
@@ -101,7 +101,7 @@ export function packageJsonLd(pkg: PackageDto) {
     description: plainText(pkg.description || pkg.name),
     image: pkg.imageUrl ? [absoluteUrl(pkg.imageUrl)] : undefined,
     brand: { '@type': 'Brand', name: 'EdgeTechBD' },
-    offers: offer(pkg.packagePrice, `/packages/${pkg.id}`, 'https://schema.org/InStock'),
+    offers: offer(pkg.packagePrice, `/packages/${pkg.id}`, packageCanOrder(pkg) ? SCHEMA_AVAILABILITY.InStock : SCHEMA_AVAILABILITY.OutOfStock),
   };
 }
 

@@ -1,4 +1,5 @@
 'use client';
+import { useTr } from '@/i18n/LocaleProvider';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from '@/i18n/navigation';
 import { Search } from 'lucide-react';
@@ -9,6 +10,7 @@ import { itemFromProduct, trackSearch, trackViewItemList } from '@/lib/gtm';
 import styles from './search.module.css';
 
 function SearchContent() {
+  const tr = useTr();
   const searchParams = useSearchParams();
   const query = searchParams.get('q') || '';
   const [results, setResults] = useState<ProductListDto[]>([]);
@@ -47,11 +49,11 @@ function SearchContent() {
     <div className={styles.searchPage}>
       <div className="container">
         <div className={styles.header}>
-          <h1>Search Results</h1>
+          <h1>{tr('Search results')}</h1>
           {query && !loading && (
-            <p className="text-muted">Showing results for &ldquo;{query}&rdquo; — {results.length} products found</p>
+            <p className="text-muted">{tr('“{query}”: {count} products found', { query, count: results.length })}</p>
           )}
-          {loading && <p className="text-muted">Searching for &ldquo;{query}&rdquo;...</p>}
+          {loading && <p className="text-muted">{tr('Searching for “{query}”…', { query })}</p>}
         </div>
 
         {loading ? (
@@ -63,8 +65,8 @@ function SearchContent() {
         ) : results.length === 0 ? (
           <div className={styles.emptyState}>
             <Search size={48} />
-            <h3>{query ? 'No results found' : 'Start searching'}</h3>
-            <p className="text-muted">{query ? 'Try a different search term or check spelling' : 'Use the search bar to find products'}</p>
+            <h3>{query ? tr('No results found') : tr('Start searching')}</h3>
+            <p className="text-muted">{query ? tr('Try a different search term or check the spelling') : tr('Use the search bar to find products')}</p>
           </div>
         ) : (
           <div className="grid-5">
@@ -79,14 +81,15 @@ function SearchContent() {
 }
 
 export default function SearchPage() {
+  const tr = useTr();
   return (
     <Suspense
       fallback={
         <div className={styles.searchPage}>
           <div className="container">
             <div className={styles.header}>
-              <h1>Search Results</h1>
-              <p className="text-muted">Loading...</p>
+              <h1>{tr('Search results')}</h1>
+              <p className="text-muted">{tr('Loading…')}</p>
             </div>
             <div className="grid-5">
               {Array.from({ length: 10 }).map((_, i) => (

@@ -89,7 +89,7 @@
 
 .heroBanner {
   position: relative;
-  height: 380px;
+  min-height: 380px;
   border-radius: 20px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -214,7 +214,7 @@
   border: none;
   border-radius: 20px;
   width: 100%;
-  height: 380px;
+  min-height: 380px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -444,40 +444,33 @@
   padding: 48px 0;
 }
 
-.homeDiscovery {
-  display: flex;
-  flex-direction: column;
-}
-
-.homeCategories { order: 1; }
-.homePackages { order: 2; }
-.homeBestSellers { order: 3; }
-
-@media (max-width: 640px) {
-  .homePackages { order: 1; }
-  .homeCategories { order: 2; }
-}
-
-/* ===== PACKAGE SHOWCASE ===== */
-.packageShowcaseGrid {
+/* ===== PACKAGES ===== */
+.packageRow {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 360px));
   justify-content: center;
   gap: 24px;
 }
 
-.packageEmpty {
-  grid-column: 1 / -1;
-  color: var(--color-text-muted);
+@media (max-width: 900px) {
+  .packageRow {
+    --row-edge: var(--space-lg); /* the container's side padding */
+    display: flex;
+    justify-content: flex-start;
+    gap: 12px;
+    margin: 0 calc(-1 * var(--row-edge));
+    padding: 0 var(--row-edge) 4px;
+    scroll-padding: 0 var(--row-edge);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  /* The next card shows at the edge, so people see that the row moves. */
+  .packageRow > * { flex: 0 0 min(78%, 300px); height: auto; scroll-snap-align: start; }
 }
 
-@media (max-width: 1024px) {
-  .packageShowcaseGrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 360px)); }
-}
-
-@media (max-width: 640px) {
-  .packageShowcaseGrid { grid-template-columns: minmax(0, 360px); }
-}
+@media (max-width: 768px) { .packageRow { --row-edge: 12px; } }
+@media (max-width: 480px) { .packageRow { --row-edge: 10px; } }
 
 /* ===== CATEGORIES ===== */
 .categoryGrid {
@@ -530,6 +523,8 @@
 }
 
 .categorySvg {
+  width: 52px;
+  height: 52px;
   color: #ffffff;
   transition: color 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -805,34 +800,9 @@
   margin-bottom: 24px;
 }
 
-.builderFeatures {
-  display: flex;
-  gap: 24px;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.builderFeature {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-  padding: 8px 16px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-glass-border);
-  border-radius: var(--radius-full);
-}
-
 /* ===== RESPONSIVE ===== */
-.mobileHotDealsSection {
-  display: none;
-}
-
 @media (max-width: 1200px) {
   .heroMain { grid-template-columns: minmax(0, 1.2fr) minmax(420px, 460px); gap: var(--space-md); }
-  .hotDealsPanel { height: 380px; }
   .categoryGrid { grid-template-columns: repeat(3, 1fr); }
 }
 
@@ -843,10 +813,6 @@
   }
   .hotDealsPanel {
     display: none !important;
-  }
-  .mobileHotDealsSection {
-    display: block;
-    padding-top: var(--space-xl);
   }
   .heroBanner {
     height: 340px;
@@ -1049,15 +1015,23 @@
     gap: 12px;
   }
   .hotDealsViewAll { margin-top: 8px; }
-  .categoryGrid { grid-template-columns: repeat(2, 1fr); }
+  .section { padding: 28px 0; }
+  .section h2 { font-size: 1.45rem; }
+  .categoryGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .categoryCard { height: 100%; justify-content: flex-start; gap: 8px; padding: 12px 6px 10px; border-radius: var(--radius-lg); }
+  .categoryIconWrap { width: 52px; height: 52px; border-radius: var(--radius-lg); }
+  .categorySvg { width: 32px; height: 32px; }
+  .categoryName { font-size: 0.82rem; line-height: 1.25; }
+  .categoryArrow { display: none; }
+  .bestsellers > :nth-child(n + 5) { display: none; } /* two full rows */
+  .stat span { display: none; }
+  .stat { align-items: center; }
+  .builderCta { padding: 32px 0; }
   .stats { gap: 12px; }
-  .stat strong { font-size: 1.2rem; }
   .countdownRow { gap: 8px; }
   .countdownBlock { min-width: 60px; padding: 12px 14px; }
   .countdownNum { font-size: 1.5rem; }
-  .builderFeatures { flex-direction: column; align-items: center; }
-
-  .brandCard {
+    .brandCard {
     min-width: 176px;
     padding: 14px 16px;
   }

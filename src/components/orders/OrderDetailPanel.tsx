@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/i18n/LocaleProvider';
 import { Package } from 'lucide-react';
 import type { OrderDto } from '@/lib/api';
 import styles from './OrderDetailPanel.module.css';
@@ -11,6 +12,7 @@ import styles from './OrderDetailPanel.module.css';
  * showSide shows the customer, delivery, payment and notes cards (My Account shows products only).
  */
 export default function OrderDetailPanel({ order, showAdminNote = true, showSide = true }: { order: OrderDto; showAdminNote?: boolean; showSide?: boolean }) {
+  const tr = useTr();
   const isEmi = order.isEmi || order.paymentMethod?.toLowerCase() === 'emi';
   const tenure = order.emiTenureMonths ?? 12;
   const createdDate = order.createdAt ? new Date(order.createdAt) : null;
@@ -31,22 +33,22 @@ export default function OrderDetailPanel({ order, showAdminNote = true, showSide
         {/* Ordered products */}
         <div className={styles.detailMain}>
           <div className={styles.detailHeading}>
-            Ordered Products
+            {tr('Products')}
             <span className={styles.detailCount}>
-              {rowCount} item{rowCount === 1 ? '' : 's'} · {unitCount} unit{unitCount === 1 ? '' : 's'}
+              {tr('{items} items · {units} units', { items: rowCount, units: unitCount })}
             </span>
           </div>
 
           {rowCount === 0 ? (
-            <div className={styles.detailEmpty}>No line items were recorded for this order.</div>
+            <div className={styles.detailEmpty}>{tr('No line items were recorded for this order.')}</div>
           ) : (
             <table className={styles.itemsTable}>
               <thead>
                 <tr>
-                  <th>Product</th>
-                  <th className={styles.numCol}>Unit Price</th>
-                  <th className={styles.numCol}>Qty</th>
-                  <th className={styles.numCol}>Line Total</th>
+                  <th>{tr('Product')}</th>
+                  <th className={styles.numCol}>{tr('Unit price')}</th>
+                  <th className={styles.numCol}>{tr('Quantity')}</th>
+                  <th className={styles.numCol}>{tr('Total')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -96,17 +98,23 @@ export default function OrderDetailPanel({ order, showAdminNote = true, showSide
               </tbody>
               <tfoot>
                 <tr>
-                  <td colSpan={3} className={styles.numCol}>Items subtotal</td>
+                  <td colSpan={3} className={styles.numCol}>{tr('Subtotal')}</td>
                   <td className={styles.numCol}>৳{itemsSubtotal.toLocaleString()}</td>
                 </tr>
+                {(order.deliveryCharge ?? 0) > 0 && (
+                  <tr>
+                    <td colSpan={3} className={styles.numCol}>{tr('Delivery charge')}</td>
+                    <td className={styles.numCol}>৳{order.deliveryCharge!.toLocaleString()}</td>
+                  </tr>
+                )}
                 {(order.codCharge ?? 0) > 0 && (
                   <tr>
-                    <td colSpan={3} className={styles.numCol}>Cash on delivery charge (1%)</td>
+                    <td colSpan={3} className={styles.numCol}>{tr('Cash on delivery charge (1%)')}</td>
                     <td className={styles.numCol}>৳{order.codCharge!.toLocaleString()}</td>
                   </tr>
                 )}
                 <tr className={styles.grandTotalRow}>
-                  <td colSpan={3} className={styles.numCol}>Order total</td>
+                  <td colSpan={3} className={styles.numCol}>{tr('Order total')}</td>
                   <td className={styles.numCol}>৳{order.totalAmount.toLocaleString()}</td>
                 </tr>
               </tfoot>
@@ -116,7 +124,7 @@ export default function OrderDetailPanel({ order, showAdminNote = true, showSide
           {orderServices.length > 0 && (
             <div style={{ marginTop: rowCount > 0 ? 20 : 0 }}>
               <div className={styles.detailHeading}>
-                Services
+                {tr('Services')}
                 <span className={styles.detailCount}>{orderServices.length} service{orderServices.length === 1 ? '' : 's'}</span>
               </div>
               {orderServices.map((service, index) => (
@@ -132,7 +140,7 @@ export default function OrderDetailPanel({ order, showAdminNote = true, showSide
           )}
 
           {(rowCount > 0 || orderServices.length > 0)
-            && Math.round(itemsSubtotal + servicesSubtotal + (order.codCharge ?? 0)) !== Math.round(order.totalAmount) && (
+            && Math.round(itemsSubtotal + servicesSubtotal + (order.codCharge ?? 0) + (order.deliveryCharge ?? 0)) !== Math.round(order.totalAmount) && (
             <div className={styles.detailWarn}>
               Order line subtotal does not match the recorded order total. A price may have
               changed after this order was placed.
@@ -164,9 +172,9 @@ export default function OrderDetailPanel({ order, showAdminNote = true, showSide
             <div className={styles.detailKv} style={{ marginTop: 6 }}>
               <span>Est. delivery</span>
               <strong>
-                {order.shippingAddress?.city?.toLowerCase().includes('dhaka')
-                  ? 'Inside Dhaka — 5 working days'
-                  : 'Outside Dhaka — 10 working days'}
+                {(order.deliveryArea ? order.deliveryArea === 'InsideDhaka' : order.shippingAddress?.city?.toLowerCase().includes('dhaka'))
+                  ? 'Inside Dhaka — 3 days'
+                  : 'Outside Dhaka — 7 days'}
               </strong>
             </div>
           </div>

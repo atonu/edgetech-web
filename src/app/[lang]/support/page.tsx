@@ -1,4 +1,5 @@
 'use client';
+import { useTr } from '@/i18n/LocaleProvider';
 import { useState, useEffect } from 'react';
 import Link from '@/i18n/Link';
 import {
@@ -28,7 +29,10 @@ const categories = [
   { id: 'BugReport', label: 'Bug / Issue Report' },
 ];
 
+const ratingWords = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+
 export default function SupportPage() {
+  const tr = useTr();
   const { user, isAuthenticated } = useAuthStore();
   const [formData, setFormData] = useState({
     name: '',
@@ -59,19 +63,19 @@ export default function SupportPage() {
     e.preventDefault();
 
     if (!formData.name.trim()) {
-      toast.error('Please provide your name.');
+      toast.error(tr('Please enter your name.'));
       return;
     }
     if (!formData.email.trim() || !formData.email.includes('@')) {
-      toast.error('Please provide a valid email address.');
+      toast.error(tr('Please enter a valid email address.'));
       return;
     }
     if (!formData.subject.trim()) {
-      toast.error('Please enter a subject.');
+      toast.error(tr('Please enter a subject.'));
       return;
     }
     if (!formData.message.trim()) {
-      toast.error('Please enter your feedback or support message.');
+      toast.error(tr('Please enter your message.'));
       return;
     }
 
@@ -88,9 +92,9 @@ export default function SupportPage() {
       });
 
       setSubmitted(true);
-      toast.success('Your feedback has been submitted successfully!');
+      toast.success(tr('Message sent'));
     } catch (error: any) {
-      const msg = error.response?.data?.message || 'Failed to submit feedback. Please try again.';
+      const msg = error.response?.data?.message || tr('Your message was not sent. Please try again.');
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -117,11 +121,11 @@ export default function SupportPage() {
         <header className={styles.header}>
           <div className={styles.badge}>
             <Headphones size={14} />
-            <span>Customer Care & Feedback</span>
+            <span>{tr('Customer care')}</span>
           </div>
-          <h1 className={styles.title}>Support & Feedback Center</h1>
+          <h1 className={styles.title}>{tr('Support and feedback')}</h1>
           <p className={styles.subtitle}>
-            Have questions, feedback, or need technical assistance? Submit your message below or contact our support team directly.
+            {tr('Send a question, a problem or feedback. You can also call or email us.')}
           </p>
         </header>
 
@@ -134,28 +138,28 @@ export default function SupportPage() {
                 <div className={styles.successIconWrap}>
                   <CheckCircle2 size={32} />
                 </div>
-                <h2 className={styles.successTitle}>Thank You for Your Feedback!</h2>
+                <h2 className={styles.successTitle}>{tr('Thank you')}</h2>
                 <p className={styles.successText}>
-                  Your message has been received and routed to our support team. If you requested assistance, our team will reach out to you via email or phone promptly.
+                  {tr('We have received your message. If you need help, our team will call or email you.')}
                 </p>
                 <button onClick={handleReset} className={`btn btn-primary ${styles.submitBtn}`}>
-                  Submit Another Message
+                  {tr('Send another message')}
                 </button>
               </div>
             ) : (
               <div>
                 <h2 className={styles.cardTitle}>
                   <MessageSquare size={22} color="var(--primary)" />
-                  Send Us a Message
+                  {tr('Send us a message')}
                 </h2>
                 <p className={styles.cardDesc}>
-                  Fill out the form below. You do not need an account to submit support inquiries or general feedback.
+                  {tr('You do not need an account.')}
                 </p>
 
                 <form onSubmit={handleSubmit} className={styles.form}>
                   {/* Category Selection */}
                   <div className={styles.formGroup}>
-                    <label className={styles.label}>Feedback Category <span className={styles.required}>*</span></label>
+                    <label className={styles.label}>{tr('What is it about?')} <span className={styles.required}>*</span></label>
                     <div className={styles.categoryGroup}>
                       {categories.map(c => (
                         <button
@@ -164,7 +168,7 @@ export default function SupportPage() {
                           className={`${styles.categoryChip} ${formData.category === c.id ? styles.categoryChipActive : ''}`}
                           onClick={() => setFormData(p => ({ ...p, category: c.id }))}
                         >
-                          {c.label}
+                          {tr(c.label)}
                         </button>
                       ))}
                     </div>
@@ -174,13 +178,12 @@ export default function SupportPage() {
                   <div className={styles.formRow}>
                     <div className={styles.formGroup}>
                       <label className={styles.label}>
-                        Full Name <span className={styles.required}>*</span>
+                        {tr('Full name')} <span className={styles.required}>*</span>
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder="e.g. Tanvir Ahmed"
-                        className={styles.input}
+                                                className={styles.input}
                         value={formData.name}
                         onChange={e => setFormData(p => ({ ...p, name: e.target.value }))}
                       />
@@ -188,7 +191,7 @@ export default function SupportPage() {
 
                     <div className={styles.formGroup}>
                       <label className={styles.label}>
-                        Email Address <span className={styles.required}>*</span>
+                        {tr('Email address')} <span className={styles.required}>*</span>
                       </label>
                       <input
                         type="email"
@@ -204,7 +207,7 @@ export default function SupportPage() {
                   {/* Phone & Subject */}
                   <div className={styles.formRow}>
                     <div className={styles.formGroup}>
-                      <label className={styles.label}>Phone Number (Optional)</label>
+                      <label className={styles.label}>{tr('Phone number (optional)')}</label>
                       <input
                         type="tel"
                         placeholder="+880 1XXXXXXXXX"
@@ -216,13 +219,12 @@ export default function SupportPage() {
 
                     <div className={styles.formGroup}>
                       <label className={styles.label}>
-                        Subject <span className={styles.required}>*</span>
+                        {tr('Subject')} <span className={styles.required}>*</span>
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder="Brief summary of your inquiry"
-                        className={styles.input}
+                                                className={styles.input}
                         value={formData.subject}
                         onChange={e => setFormData(p => ({ ...p, subject: e.target.value }))}
                       />
@@ -231,7 +233,7 @@ export default function SupportPage() {
 
                   {/* Experience Rating */}
                   <div className={styles.formGroup}>
-                    <label className={styles.label}>Overall Experience Rating (Optional)</label>
+                    <label className={styles.label}>{tr('How was your experience? (optional)')}</label>
                     <div className={styles.ratingWrap}>
                       {[1, 2, 3, 4, 5].map(star => (
                         <button
@@ -241,17 +243,13 @@ export default function SupportPage() {
                           onMouseEnter={() => setHoverRating(star)}
                           onMouseLeave={() => setHoverRating(0)}
                           onClick={() => setFormData(p => ({ ...p, rating: star === p.rating ? 0 : star }))}
-                          aria-label={`Rate ${star} star`}
+                          aria-label={tr(ratingWords[star])}
                         >
                           <Star size={22} fill={(hoverRating || formData.rating) >= star ? '#f59e0b' : 'none'} />
                         </button>
                       ))}
                       <span className={styles.ratingLabel}>
-                        {formData.rating === 5 && 'Outstanding'}
-                        {formData.rating === 4 && 'Very Good'}
-                        {formData.rating === 3 && 'Average'}
-                        {formData.rating === 2 && 'Needs Improvement'}
-                        {formData.rating === 1 && 'Poor'}
+                        {formData.rating > 0 && tr(ratingWords[formData.rating])}
                       </span>
                     </div>
                   </div>
@@ -259,11 +257,11 @@ export default function SupportPage() {
                   {/* Message */}
                   <div className={styles.formGroup}>
                     <label className={styles.label}>
-                      Your Message / Feedback <span className={styles.required}>*</span>
+                      {tr('Your message')} <span className={styles.required}>*</span>
                     </label>
                     <textarea
                       required
-                      placeholder="Please describe your question, issue, or feedback in detail..."
+                      placeholder={tr('Write your question or problem in detail')}
                       className={styles.textarea}
                       value={formData.message}
                       onChange={e => setFormData(p => ({ ...p, message: e.target.value }))}
@@ -277,10 +275,10 @@ export default function SupportPage() {
                     className={`btn btn-primary ${styles.submitBtn}`}
                   >
                     {loading ? (
-                      'Submitting Message...'
+                      tr('Sending…')
                     ) : (
                       <>
-                        Submit Feedback & Inquiries <Send size={16} />
+                        {tr('Send')} <Send size={16} />
                       </>
                     )}
                   </button>
@@ -295,7 +293,7 @@ export default function SupportPage() {
             <div className={styles.infoCard}>
               <h3 className={styles.infoCardTitle}>
                 <Phone size={18} color="var(--primary)" />
-                Direct Support Channels
+                {tr('Contact us directly')}
               </h3>
               <ul className={styles.channelList}>
                 <li className={styles.channelItem}>
@@ -303,11 +301,11 @@ export default function SupportPage() {
                     <Phone size={18} />
                   </div>
                   <div>
-                    <p className={styles.channelLabel}>Customer Helpline</p>
+                    <p className={styles.channelLabel}>{tr('Helpline')}</p>
                     <a href="tel:+8801329661250" className={styles.channelValue}>
                       +880 1329-661250
                     </a>
-                    <p className={styles.channelSub}>Sat – Thu (9:00 AM – 8:00 PM)</p>
+                    <p className={styles.channelSub}>{tr('Sat – Thu: 9:00 AM – 8:00 PM')}</p>
                   </div>
                 </li>
 
@@ -316,11 +314,10 @@ export default function SupportPage() {
                     <Mail size={18} />
                   </div>
                   <div>
-                    <p className={styles.channelLabel}>Official Email</p>
+                    <p className={styles.channelLabel}>{tr('Email')}</p>
                     <a href="mailto:info@edgetech.com.bd" className={styles.channelValue}>
                       info@edgetech.com.bd
                     </a>
-                    <p className={styles.channelSub}>Response within 24 hours</p>
                   </div>
                 </li>
 
@@ -329,7 +326,7 @@ export default function SupportPage() {
                     <MapPin size={18} />
                   </div>
                   <div>
-                    <p className={styles.channelLabel}>Experience Center</p>
+                    <p className={styles.channelLabel}>{tr('Office')}</p>
                     <p className={styles.channelValue}>Mirpur-2, Dhaka 1216</p>
                     <p className={styles.channelSub}>373, South Monipur</p>
                   </div>
@@ -341,24 +338,24 @@ export default function SupportPage() {
             <div className={styles.infoCard}>
               <h3 className={styles.infoCardTitle}>
                 <HelpCircle size={18} color="var(--primary)" />
-                Frequently Asked
+                {tr('Common questions')}
               </h3>
               <div className={styles.faqItem}>
-                <h4 className={styles.faqQ}>What is the typical warranty on CCTV products?</h4>
+                <h4 className={styles.faqQ}>{tr('How long is the warranty?')}</h4>
                 <p className={styles.faqA}>
-                  All official cameras and NVR/DVR units come with official brand warranty ranging from 1 to 2 years.
+                  {tr('The warranty length is on each product page.')}
                 </p>
               </div>
               <div className={styles.faqItem}>
-                <h4 className={styles.faqQ}>Do you provide on-site installation in Dhaka?</h4>
+                <h4 className={styles.faqQ}>{tr('Do you install cameras in Dhaka?')}</h4>
                 <p className={styles.faqA}>
-                  Yes, our certified technicians provide complete wiring, camera mounting, and network configuration.
+                  {tr('Yes. Our technicians do the wiring, mounting and network setup.')}
                 </p>
               </div>
               <div className={styles.faqItem}>
-                <h4 className={styles.faqQ}>Can I track my support ticket or order?</h4>
+                <h4 className={styles.faqQ}>{tr('Where can I see my order?')}</h4>
                 <p className={styles.faqA}>
-                  Yes! You can view your orders under <Link href="/account/orders" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>My Orders</Link> or reach out on WhatsApp.
+                  {tr('Sign in and open')} <Link href="/account/orders" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>{tr('My orders')}</Link>
                 </p>
               </div>
             </div>

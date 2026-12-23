@@ -2,13 +2,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import Link from '@/i18n/Link';
+import { useTr } from '@/i18n/LocaleProvider';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronRight, ChevronLeft, Shield, Monitor, Package, ArrowRight, Zap, Star, Clock, ShieldCheck, UserRoundCog, CreditCard, Headset, HardDrive, Boxes } from 'lucide-react';
+import { ChevronRight, ChevronLeft, ArrowRight, ShieldCheck, UserRoundCog, CreditCard, Headset, HardDrive, Boxes } from 'lucide-react';
 import ProductCard from '@/components/products/ProductCard';
 import ProductCardSkeleton from '@/components/products/ProductCardSkeleton';
 import PackageProductCard from '@/components/products/PackageProductCard';
 import PackageShowcaseCard from '@/components/products/PackageShowcaseCard';
-import { BrandDto, CategoryDto, HappyCustomerDto, HeroCarouselDto, HomeGroupsResponse, PackageDto, ProductListDto, brandsApi, categoriesApi, happyCustomersApi, heroCarouselApi, packagesApi, productGroupsApi, productsApi } from '@/lib/api';
+import { BrandDto, CategoryDto, HappyCustomerDto, HeroCarouselDto, HomeGroupsResponse, PackageDto, ProductListDto, brandsApi, categoriesApi, happyCustomersApi, heroCarouselApi, packagesApi, productAvailability, productGroupsApi, productsApi } from '@/lib/api';
 import { Skeleton } from '@/components/ui/Skeleton';
 import HeroCarouselSettings from '@/components/home/HeroCarouselSettings';
 import HomeInfiniteBanner from '@/components/home/HomeInfiniteBanner';
@@ -125,6 +126,7 @@ const featuredPackages = (packages: PackageDto[] | null) => (packages ?? []).fil
 const stockedBrands = (brands: BrandDto[] | null) => (brands ?? []).filter(b => (b.productCount ?? 1) > 0);
 
 export default function HomePage({ initial }: { initial: HomeData }) {
+  const tr = useTr();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [slideDirection, setSlideDirection] = useState(1);
   const [carousel, setCarousel] = useState<HeroCarouselDto>(initial.carousel?.slides?.length ? initial.carousel : fallbackCarousel);
@@ -235,13 +237,11 @@ export default function HomePage({ initial }: { initial: HomeData }) {
     }
     return result;
   };
-  const featuredRow2 = fillFromLatest(homeGroups?.mostPopular, 5);
   const isDiscounted = (p: ProductListDto) => !!p.discountPrice && p.discountPrice < p.price;
-  const hotDealProducts = latestProducts.filter(isDiscounted).slice(0, 2);
+  const hotDealProducts = latestProducts.filter(p => isDiscounted(p) && productAvailability(p) === 'InStock').slice(0, 2);
   const tiles = categoryTiles(categories ?? []);
   // Repeat a short brand list so the scrolling row always fills the screen.
   const brandRow = brands.length ? Array.from({ length: Math.ceil(8 / brands.length) }).flatMap(() => brands) : [];
-  const newArrivals = fillFromLatest(homeGroups?.newArrivals, 5);
   const bestSellingPackages = (homeGroups?.bestSellingPackages ?? []).slice(0, 5);
   const bestSellingProducts = fillFromLatest(homeGroups?.bestSellingProducts, 5 - bestSellingPackages.length);
 
@@ -336,10 +336,7 @@ export default function HomePage({ initial }: { initial: HomeData }) {
             </div>
 
             <aside className={styles.hotDealsPanel}>
-              <span className="section-label">Browse by Category</span>
-              <h3>HOT DEAL OF THE DAY</h3>
-              <br />
-
+              <h3>{tr('Hot deals')}</h3>
               <div className={styles.hotDealsList}>
                 {productsLoading ? (
                   Array.from({ length: 2 }).map((_, i) => (
@@ -356,7 +353,7 @@ export default function HomePage({ initial }: { initial: HomeData }) {
                 )}
               </div>
               <Link href="/products?sale=true" className={styles.hotDealsViewAll}>
-                View All <ChevronRight size={16} />
+                {tr('View all')} <ChevronRight size={16} />
               </Link>
             </aside>
           </div>
@@ -369,29 +366,29 @@ export default function HomePage({ initial }: { initial: HomeData }) {
               <div className={styles.stat}>
                 <ShieldCheck size={28} aria-hidden="true" />
                 <div>
-                  <strong>Authentic Products</strong>
-                  <span>100% genuine products</span>
+                  <strong>{tr('Authentic Products')}</strong>
+                  <span>{tr('100% genuine products')}</span>
                 </div>
               </div>
               <div className={styles.stat}>
                 <UserRoundCog size={28} aria-hidden="true" />
                 <div>
-                  <strong>Expert Engineers</strong>
-                  <span>Professional technical guidance</span>
+                  <strong>{tr('Expert Engineers')}</strong>
+                  <span>{tr('Professional technical guidance')}</span>
                 </div>
               </div>
               <div className={styles.stat}>
                 <CreditCard size={28} aria-hidden="true" />
                 <div>
-                  <strong>36 Months EMI</strong>
-                  <span>0% EMI for up to 36 months</span>
+                  <strong>{tr('36 Months EMI')}</strong>
+                  <span>{tr('0% EMI for up to 36 months')}</span>
                 </div>
               </div>
               <div className={styles.stat}>
                 <Headset size={28} aria-hidden="true" />
                 <div>
-                  <strong>Online Support</strong>
-                  <span>Technical and software assistance</span>
+                  <strong>{tr('Online Support')}</strong>
+                  <span>{tr('Technical and software assistance')}</span>
                 </div>
               </div>
             </div>
@@ -402,17 +399,13 @@ export default function HomePage({ initial }: { initial: HomeData }) {
       {/* Infinite Continuous Scrolling Announcement Banner */}
       <HomeInfiniteBanner />
 
-      <div className={styles.homeDiscovery}>
         {/* ===== CATEGORIES GRID ===== */}
-        <section className={`${styles.section} ${styles.homeCategories}`}>
+        <section className={styles.section}>
           <div className="container">
             <div className="section-header">
-              <div>
-                <span className="section-label">Browse by Category</span>
-                <h2>Find What You Need</h2>
-              </div>
+              <h2>{tr('Shop by category')}</h2>
               <Link href="/products" className="btn btn-ghost btn-sm">
-                View All <ChevronRight size={16} />
+                {tr('View all')} <ChevronRight size={16} />
               </Link>
             </div>
             <div className={styles.categoryGrid}>
@@ -431,9 +424,9 @@ export default function HomePage({ initial }: { initial: HomeData }) {
                     } as React.CSSProperties}
                   >
                     <div className={styles.categoryIconWrap}>
-                      <cat.icon size={52} className={styles.categorySvg} />
+                      <cat.icon className={styles.categorySvg} />
                     </div>
-                    <span className={styles.categoryName}>{cat.name}</span>
+                    <span className={styles.categoryName}>{tr(cat.name)}</span>
                     <ChevronRight size={15} className={styles.categoryArrow} />
                   </Link>
                 </div>
@@ -442,41 +435,16 @@ export default function HomePage({ initial }: { initial: HomeData }) {
           </div>
         </section>
 
-        {/* ===== EDGETECH CCTV PACKAGES ===== */}
-        <section className={`${styles.section} ${styles.homePackages}`}>
+        {/* ===== BESTSELLERS ===== */}
+        <section className={styles.section}>
           <div className="container">
             <div className="section-header">
-              <div>
-                <span className="section-label"><Package size={14} /> Ready-Made Security Bundles</span>
-                <h2>EdgeTechBD CCTV Packages</h2>
-              </div>
-              <Link href="/packages" className="btn btn-ghost btn-sm">
-                View All <ChevronRight size={16} />
+              <h2>{tr('Bestsellers')}</h2>
+              <Link href="/products?sort=popular" className="btn btn-ghost btn-sm">
+                {tr('View all')} <ChevronRight size={16} />
               </Link>
             </div>
-            <div className={styles.packageShowcaseGrid}>
-              {productsLoading
-                ? Array.from({ length: 3 }).map((_, i) => <ProductCardSkeleton key={`pkg-showcase-skeleton-${i}`} />)
-                : packages.length > 0
-                  ? packages.slice(0, 6).map(pkg => <PackageShowcaseCard key={`showcase-${pkg.id}`} pkg={pkg} />)
-                  : <p className={styles.packageEmpty}>No ready-made packages are available right now.</p>}
-            </div>
-          </div>
-        </section>
-
-        {/* ===== FEATURED PRODUCTS ROW 1 ===== */}
-        <section className={`${styles.section} ${styles.homeBestSellers}`}>
-          <div className="container">
-            <div className="section-header">
-              <div>
-                <span className="section-label"><Zap size={14} /> Featured Products</span>
-                <h2>Bestselling Security Solutions</h2>
-              </div>
-              <Link href="/products?featured=true" className="btn btn-ghost btn-sm">
-                View All <ChevronRight size={16} />
-              </Link>
-            </div>
-            <div className="grid-5">
+            <div className={`grid-5 ${styles.bestsellers}`}>
               {productsLoading
                 ? Array.from({ length: 5 }).map((_, i) => <ProductCardSkeleton key={`row1-skeleton-${i}`} />)
                 : [
@@ -486,7 +454,23 @@ export default function HomePage({ initial }: { initial: HomeData }) {
             </div>
           </div>
         </section>
-      </div>
+
+        {/* ===== PACKAGES: a row to swipe on phones ===== */}
+        {(productsLoading || packages.length > 0) && <section className={styles.section}>
+          <div className="container">
+            <div className="section-header">
+              <h2>{tr('CCTV packages')}</h2>
+              <Link href="/packages" className="btn btn-ghost btn-sm">
+                {tr('View all')} <ChevronRight size={16} />
+              </Link>
+            </div>
+            <div className={styles.packageRow}>
+              {productsLoading
+                ? Array.from({ length: 3 }).map((_, i) => <ProductCardSkeleton key={`pkg-showcase-skeleton-${i}`} />)
+                : packages.slice(0, 6).map(pkg => <PackageShowcaseCard key={`showcase-${pkg.id}`} pkg={pkg} />)}
+            </div>
+          </div>
+        </section>}
 
       {/* ===== HOT DEAL BANNER ===== */}
       {flashSaleEnabled && <section className={styles.hotDeal}>
@@ -498,44 +482,21 @@ export default function HomePage({ initial }: { initial: HomeData }) {
             viewport={{ once: true }}
             className={styles.hotDealText}
           >
-            <span className="badge badge-warning" style={{ fontSize: '0.8rem', padding: '5px 14px' }}>
-              <Clock size={12} /> Special Offer
-            </span>
-            <h2>Flash Sale</h2>
-            <p className="text-muted">Selected cameras and accessories at reduced prices.</p>
+            <h2>{tr('Flash sale')}</h2>
+            <p className="text-muted">{tr('Selected cameras and accessories at reduced prices.')}</p>
             <Link href="/products?sale=true" className="btn btn-primary btn-lg" style={{ marginTop: 16 }}>
-              Shop the Sale <ArrowRight size={18} />
+              {tr('Shop the sale')} <ArrowRight size={18} />
             </Link>
           </motion.div>
         </div>
       </section>}
-
-      {/* ===== FEATURED PRODUCTS ROW 2 ===== */}
-      <section className={styles.section}>
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <span className="section-label"><Star size={14} /> Top Picks</span>
-              <h2>Most Popular This Week</h2>
-            </div>
-          </div>
-          <div className="grid-5">
-            {productsLoading
-              ? Array.from({ length: 5 }).map((_, i) => <ProductCardSkeleton key={`row2-skeleton-${i}`} />)
-              : featuredRow2.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
-          </div>
-        </div>
-      </section>
 
       {/* ===== HAPPY CUSTOMERS ===== */}
       {happyCustomers.length > 0 && (
         <section className={styles.section}>
           <div className="container">
             <div className="section-header" style={{ justifyContent: 'center' }}>
-              <div className="text-center">
-                <span className="section-label" style={{ justifyContent: 'center' }}>Customer Stories</span>
-                <h2>Happy Customers</h2>
-              </div>
+              <h2>{tr('Happy customers')}</h2>
             </div>
             <div className={styles.brandTrack}>
               <div
@@ -567,10 +528,7 @@ export default function HomePage({ initial }: { initial: HomeData }) {
       {brandRow.length > 0 && <section className={styles.section}>
         <div className="container">
           <div className="section-header" style={{ justifyContent: 'center' }}>
-            <div className="text-center">
-              <span className="section-label" style={{ justifyContent: 'center' }}>Trusted Partners</span>
-              <h2>Our Premium Brands</h2>
-            </div>
+            <h2>{tr('Our brands')}</h2>
           </div>
           <div className={styles.brandTrack}>
             <div ref={brandScrollRef} className={styles.brandScroll}>
@@ -602,70 +560,12 @@ export default function HomePage({ initial }: { initial: HomeData }) {
             viewport={{ once: true }}
             className={styles.builderText}
           >
-            <span className="badge badge-primary" style={{ fontSize: '0.85rem', padding: '6px 16px' }}>
-              <Package size={14} /> Interactive Tool
-            </span>
-            <h2>Build Your Solution</h2>
-            <p>Configure your perfect surveillance and security system. Choose cameras, DVR/NVR, storage, cables, and accessories — all in one interactive builder.</p>
-            <div className={styles.builderFeatures}>
-              <div className={styles.builderFeature}>
-                <Shield size={16} /> Select Components
-              </div>
-              <div className={styles.builderFeature}>
-                <Monitor size={16} /> Live Price Total
-              </div>
-              <div className={styles.builderFeature}>
-                <Package size={16} /> One-Click Cart Add
-              </div>
-            </div>
+            <h2>{tr('Build Your Solution')}</h2>
+            <p>{tr('Pick cameras, a recorder, storage and cables one by one, and see the total price as you go.')}</p>
             <Link href="/package-builder" className="btn btn-primary btn-lg" style={{ marginTop: 8 }}>
-              Build Your Solution <ArrowRight size={18} />
+              {tr('Start building')} <ArrowRight size={18} />
             </Link>
           </motion.div>
-        </div>
-      </section>
-
-      {/* ===== MOBILE HOT DEALS (Shown only on phone, just above New Arrivals) ===== */}
-      {flashSaleEnabled && <section className={styles.mobileHotDealsSection}>
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <span className="section-label"><Clock size={14} /> Limited Time</span>
-              <h2>Hot Deals of the Day</h2>
-            </div>
-            <Link href="/products?sale=true" className="btn btn-ghost btn-sm">
-              View All <ChevronRight size={16} />
-            </Link>
-          </div>
-          <div className="grid-5">
-            {productsLoading ? (
-              Array.from({ length: 2 }).map((_, i) => <ProductCardSkeleton key={`hot-m-skeleton-${i}`} />)
-            ) : (
-              hotDealProducts.map((product, index) => (
-                <ProductCard key={`hot-m-${product.id}`} product={product} index={index} />
-              ))
-            )}
-          </div>
-        </div>
-      </section>}
-
-      {/* ===== NEW ARRIVALS ===== */}
-      <section className={styles.section}>
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <span className="section-label">Just In</span>
-              <h2>New Arrivals</h2>
-            </div>
-            <Link href="/products?sort=newest" className="btn btn-ghost btn-sm">
-              View All <ChevronRight size={16} />
-            </Link>
-          </div>
-          <div className="grid-5">
-            {productsLoading
-              ? Array.from({ length: 5 }).map((_, i) => <ProductCardSkeleton key={`new-skeleton-${i}`} />)
-              : newArrivals.map((p, i) => <ProductCard key={`new-${p.id}`} product={p} index={i} />)}
-          </div>
         </div>
       </section>
     </div>

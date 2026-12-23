@@ -4,11 +4,15 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { Zap } from 'lucide-react';
 import { ProductListDto, productsApi } from '@/lib/api';
+import { useLocale, useTr } from '@/i18n/LocaleProvider';
+import { formatTaka } from '@/lib/money';
 import { getImageUrl } from '@/lib/imageUrl';
 import styles from './Header.module.css';
 
 /** Up to 5 matching products under a search box. Render it inside a positioned parent. */
 export default function SearchSuggestions({ query, onSelect }: { query: string; onSelect: () => void }) {
+  const tr = useTr();
+  const locale = useLocale();
   const q = query.trim();
   const [results, setResults] = useState<ProductListDto[] | null>(null);
 
@@ -29,7 +33,7 @@ export default function SearchSuggestions({ query, onSelect }: { query: string; 
     // preventDefault keeps the input focused, so the panel doesn't close before the click lands
     <div className={styles.suggestPanel} onMouseDown={e => e.preventDefault()} role="listbox">
       {results.length === 0 ? (
-        <div className={styles.suggestEmpty}>No products found</div>
+        <div className={styles.suggestEmpty}>{tr('No products found')}</div>
       ) : (
         <>
           {results.map(p => {
@@ -40,12 +44,12 @@ export default function SearchSuggestions({ query, onSelect }: { query: string; 
                   {img ? <Image src={img} alt="" width={40} height={40} /> : <Zap size={16} />}
                 </span>
                 <span className={styles.suggestName}>{p.name}</span>
-                <span className={styles.suggestPrice}>৳{(p.discountPrice ?? p.price).toLocaleString()}</span>
+                <span className={styles.suggestPrice}>{formatTaka(p.discountPrice ?? p.price, locale)}</span>
               </Link>
             );
           })}
           <Link href={`/search?q=${encodeURIComponent(q)}`} className={styles.suggestAll} onClick={onSelect}>
-            See all results for “{q}”
+            {tr('See all results for “{query}”', { query: q })}
           </Link>
         </>
       )}

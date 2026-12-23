@@ -64,20 +64,7 @@
   }
 }
 
-@media (max-width: 640px) {
-  .floatingBtn {
-    bottom: 20px;
-    right: 20px;
-    width: 50px;
-    height: 50px;
-  }
-  .waImage {
-    width: 50px;
-    height: 50px;
-  }
-}
-
-/* Phones: sit above the floating bottom bar. */
+/* Phones use the bottom menu instead. */
 @media (max-width: 768px) {
-  .floatingBtn { bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .floatingBtn { display: none; }
 }

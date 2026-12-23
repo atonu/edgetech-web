@@ -5,6 +5,9 @@ import Link from '@/i18n/Link';
 import { Trash2, ShoppingBag, ArrowLeft, Zap, ShieldCheck, Truck, Package } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useCartStore } from '@/store/useCartStore';
+import { useLocale, useTr } from '@/i18n/LocaleProvider';
+import { formatTaka } from '@/lib/money';
+import { useDeliveryRates } from '@/hooks/useDeliveryRates';
 import { getImageUrl } from '@/lib/imageUrl';
 import { itemFromCartItem, trackViewCart } from '@/lib/gtm';
 import { aggregatePackageItems } from '@/lib/packageItems';
@@ -12,7 +15,11 @@ import QuantityStepper from '@/components/ui/QuantityStepper';
 import styles from './cart.module.css';
 
 export default function CartPage() {
+  const tr = useTr();
   const { items, packages, updateQuantity, removeItem, removePackage, updatePackageQuantity, clearCart, total, count } = useCartStore();
+  const rates = useDeliveryRates();
+  const locale = useLocale();
+  const money = (amount: number) => formatTaka(amount, locale);
 
   // Once per visit — not on every quantity tweak.
   const viewed = useRef(false);
@@ -30,10 +37,10 @@ export default function CartPage() {
             <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
               <ShoppingBag size={64} className={styles.emptyIcon} />
             </motion.div>
-            <h2>Your Cart is Empty</h2>
-            <p className="text-muted">Looks like you haven&apos;t added any products yet.</p>
+            <h2>{tr('Your cart is empty')}</h2>
+            <p className="text-muted">{tr('Looks like you haven\'t added any products yet.')}</p>
             <Link href="/products" className="btn btn-primary btn-lg">
-              <ArrowLeft size={18} /> Continue Shopping
+              <ArrowLeft size={18} /> {tr('Continue shopping')}
             </Link>
           </div>
         </div>
@@ -47,8 +54,8 @@ export default function CartPage() {
     <div className={styles.cartPage}>
       <div className="container">
         <div className={styles.header}>
-          <h1>Shopping Cart</h1>
-          <span className="text-muted">{count()} items</span>
+          <h1>{tr('Shopping cart')}</h1>
+          <span className="text-muted">{tr('{count} items', { count: count() })}</span>
         </div>
 
         <div className={styles.layout}>
@@ -68,17 +75,17 @@ export default function CartPage() {
                     )}
                   </div>
                   <div className={styles.packageTitleBlock}>
-                    <span className={styles.packageBadge}><Package size={12} /> Package</span>
+                    <span className={styles.packageBadge}><Package size={12} /> {tr('Package')}</span>
                     <div className={styles.packageName} title={pkg.name}>{pkg.name}</div>
                     <div className={styles.packagePricing}>
-                      <span className={styles.packagePrice}>৳{pkg.packagePrice.toLocaleString()}</span>
+                      <span className={styles.packagePrice}>{money(pkg.packagePrice)}</span>
                       {pkg.regularPrice > pkg.packagePrice && (
-                        <span className={styles.packageRegular}>৳{pkg.regularPrice.toLocaleString()}</span>
+                        <span className={styles.packageRegular}>{money(pkg.regularPrice)}</span>
                       )}
                     </div>
                   </div>
-                  <QuantityStepper value={pkg.quantity} onChange={value => updatePackageQuantity(pkg.packageId, value)} label={`${pkg.name} quantity`} />
-                  <button className={styles.removeBtn} onClick={() => removePackage(pkg.packageId)}>
+                  <QuantityStepper value={pkg.quantity} onChange={value => updatePackageQuantity(pkg.packageId, value)} label={tr('{name}: quantity', { name: pkg.name })} />
+                  <button className={styles.removeBtn} aria-label={tr('Remove')} onClick={() => removePackage(pkg.packageId)}>
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -100,8 +107,8 @@ export default function CartPage() {
                 </div>
 
                 <div className={styles.packageFooter}>
-                  <span className="text-muted" style={{ fontSize: '0.8rem' }}>Bundle price applied at checkout</span>
-                  <span className={styles.packageLineTotal}>৳{(pkg.packagePrice * pkg.quantity).toLocaleString()}</span>
+                  <span className="text-muted" style={{ fontSize: '0.8rem' }}>{tr('Bundle price applied at checkout')}</span>
+                  <span className={styles.packageLineTotal}>{money(pkg.packagePrice * pkg.quantity)}</span>
                 </div>
               </motion.div>
             ))}
@@ -121,50 +128,54 @@ export default function CartPage() {
                     )}
                   </div>
                   <div className={styles.itemInfo}>
-                    <Link href={`/products/${item.productId}`} className={styles.itemName} title={item.productName}>{item.productName}</Link>
+                    <Link href={item.slug ? `/products/${item.slug}` : `/products?q=${encodeURIComponent(item.productName)}`} className={styles.itemName} title={item.productName}>{item.productName}</Link>
                     <div className={styles.itemPricing}>
-                      <span className={styles.itemPrice}>৳{effectivePrice.toLocaleString()}</span>
-                      {item.discountPrice && <span className={styles.itemOriginal}>৳{item.price.toLocaleString()}</span>}
+                      <span className={styles.itemPrice}>{money(effectivePrice)}</span>
+                      {item.discountPrice && <span className={styles.itemOriginal}>{money(item.price)}</span>}
                     </div>
                   </div>
-                  <QuantityStepper value={item.quantity} onChange={value => updateQuantity(item.productId, value)} label={`${item.productName} quantity`} />
-                  <span className={styles.itemTotal}>৳{(effectivePrice * item.quantity).toLocaleString()}</span>
-                  <button className={styles.removeBtn} onClick={() => removeItem(item.productId)}>
+                  <QuantityStepper value={item.quantity} onChange={value => updateQuantity(item.productId, value)} label={tr('{name}: quantity', { name: item.productName })} />
+                  <span className={styles.itemTotal}>{money(effectivePrice * item.quantity)}</span>
+                  <button className={styles.removeBtn} aria-label={tr('Remove')} onClick={() => removeItem(item.productId)}>
                     <Trash2 size={16} />
                   </button>
                 </motion.div>
               );
             })}
             <div className={styles.cartActions}>
-              <Link href="/products" className="btn btn-ghost btn-sm"><ArrowLeft size={16} /> Continue Shopping</Link>
-              <button className="btn btn-ghost btn-sm" onClick={clearCart}><Trash2 size={14} /> Clear Cart</button>
+              <Link href="/products" className="btn btn-ghost btn-sm"><ArrowLeft size={16} /> {tr('Continue shopping')}</Link>
+              <button className="btn btn-ghost btn-sm" onClick={clearCart}><Trash2 size={14} /> {tr('Clear cart')}</button>
             </div>
           </div>
 
           {/* Summary */}
           <div className={styles.summary}>
             <div className={styles.summaryCard}>
-              <h3>Order Summary</h3>
+              <h3>{tr('Order summary')}</h3>
               <div className="divider" style={{ margin: '16px 0' }} />
               <div className={styles.summaryRow}>
-                <span>Subtotal ({count()} items)</span>
-                <span>৳{totalAmount.toLocaleString()}</span>
+                <span>{tr('Subtotal ({count} items)', { count: count() })}</span>
+                <span>{money(totalAmount)}</span>
               </div>
               <div className={styles.summaryRow}>
-                <span>Delivery charge</span>
-                <span>Confirmed by phone</span>
+                <span>{tr('Delivery charge')}</span>
+                <span style={{ textAlign: 'right' }}>
+                  {rates
+                    ? <>{tr('{price} inside Dhaka', { price: money(rates.insideDhaka) })}<br />{tr('{price} outside Dhaka', { price: money(rates.outsideDhaka) })}</>
+                    : tr('Confirmed by phone')}
+                </span>
               </div>
               <div className="divider" style={{ margin: '16px 0' }} />
               <div className={`${styles.summaryRow} ${styles.totalRow}`}>
-                <span>Total before delivery</span>
-                <span>৳{totalAmount.toLocaleString()}</span>
+                <span>{tr('Total before delivery')}</span>
+                <span>{money(totalAmount)}</span>
               </div>
               <Link href="/checkout" className="btn btn-primary btn-lg w-full" style={{ marginTop: 16, justifyContent: 'center' }}>
-                Proceed to Checkout
+                {tr('Proceed to checkout')}
               </Link>
               <div className={styles.trustRow}>
-                <span><ShieldCheck size={14} /> Secure Checkout</span>
-                <span><Truck size={14} /> Nationwide Delivery</span>
+                <span><ShieldCheck size={14} /> {tr('Secure checkout')}</span>
+                <span><Truck size={14} /> {tr('Nationwide delivery')}</span>
               </div>
             </div>
           </div>

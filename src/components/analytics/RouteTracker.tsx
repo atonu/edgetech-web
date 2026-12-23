@@ -22,8 +22,7 @@ function pageTypeOf(pathname: string): string {
 
 /**
  * The App Router navigates client-side, so the GTM container only ever sees the first
- * page. This pushes a `page_view` on every route AND query-string change — which is what
- * makes the per-step checkout URLs countable.
+ * page. This pushes a `page_view` on every route AND query-string change.
  */
 export default function RouteTracker() {
   const pathname = usePathname();

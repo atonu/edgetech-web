@@ -166,12 +166,23 @@ export interface CartDto {
   total: number;
 }
 
+export type DeliveryArea = 'InsideDhaka' | 'OutsideDhaka';
+
+/** Flat charge per order in taka, set in the API's appsettings.json. */
+export interface DeliveryRates {
+  insideDhaka: number;
+  outsideDhaka: number;
+}
+
 export interface OrderDto {
   id: number;
   orderNumber?: string;
   status: string;
   totalAmount: number;
   codCharge?: number;
+  /** Missing on older orders and on orders for services only. */
+  deliveryArea?: DeliveryArea | null;
+  deliveryCharge?: number;
   customer: CustomerInfo;
   shippingAddress: ShippingAddress;
   notes?: string;
@@ -239,6 +250,65 @@ export interface PlaceOrderRequest {
   emiBank?: string;
   packages?: PlaceOrderPackageRequest[];
   services?: { serviceId: number; quantity: number }[];
+  deliveryArea?: DeliveryArea;
+  /** The total on screen. The server refuses the order if the real total differs. */
+  expectedTotal?: number;
+  leadId?: string;
+}
+
+type CartLines = Pick<PlaceOrderRequest, 'items' | 'packages' | 'services'>;
+
+/** Something in the cart that cannot be ordered now. */
+export interface UnavailableLine {
+  kind: 'product' | 'package' | 'service';
+  id: number;
+  name: string;
+}
+
+export interface CartQuote {
+  items: { productId: number; unitPrice: number }[];
+  packages: { packageId: number; packagePrice: number }[];
+  unavailable: UnavailableLine[];
+}
+
+export interface OrderAccess {
+  orderNumber: string;
+  token: string;
+}
+
+export interface PlacedOrder {
+  orderId: number;
+  orderNumber?: string;
+  invoiceToken?: string;
+  gatewayUrl?: string;
+}
+
+/** An order whose online payment did not go through. Only `open` orders carry lines and amounts. */
+export interface RetryInfo {
+  state: 'open' | 'paid' | 'closed';
+  orderNumber: string;
+  lines?: { name: string; quantity: number; total: number }[];
+  goodsTotal?: number;
+  deliveryCharge?: number;
+  codCharge?: number;
+  paymentMethod?: string;
+  unavailable?: string[];
+}
+
+export interface RetryPaymentRequest {
+  paymentMethod: string;
+  token?: string;
+  expectedTotal: number;
+  emiTenureMonths?: number;
+  emiBank?: string;
+}
+
+export interface SaveLeadRequest extends CartLines {
+  phone: string;
+  name: string;
+  address: string;
+  district: string;
+  deliveryArea?: DeliveryArea;
 }
 
 export interface UserDto {
@@ -302,7 +372,12 @@ export interface PackageItemDto {
   unitPrice: number;
   quantity: number;
   stock: number;
+  availability?: ProductAvailability;
 }
+
+/** A package can be ordered only when every product in it is In Stock. */
+export const packageCanOrder = (pkg: { items: PackageItemDto[] }) =>
+  pkg.items.every(item => (item.availability ?? 'InStock') === 'InStock');
 
 export interface PackageDto {
   id: number;
@@ -377,6 +452,7 @@ export const productsApi = {
   getAll: (params?: Record<string, unknown>) => api.get<PagedResult<ProductListDto>>('/products', { params }),
   getFeatured: (count = 8) => api.get<ProductListDto[]>('/products/featured', { params: { count } }),
   getBySlug: (slug: string) => api.get<ProductDto>(`/products/${slug}`),
+  getFacets: (params?: Record<string, unknown>) => api.get<ProductFacetsDto>('/products/facets', { params }),
   create: (data: unknown) => api.post('/products', data),
   update: (id: number, data: unknown) => api.put(`/products/${id}`, data),
   toggleFeatured: (id: number, isFeatured: boolean) => api.patch(`/products/${id}/featured`, { isFeatured }),
@@ -384,6 +460,39 @@ export const productsApi = {
   addImage: (id: number, imageUrl: string) => api.post<ProductImageDto>(`/products/${id}/images`, { imageUrl }),
   setPrimaryImage: (id: number, imageId: number) => api.patch(`/products/${id}/images/${imageId}/primary`),
   deleteImage: (id: number, imageId: number) => api.delete(`/products/${id}/images/${imageId}`),
+};
+
+export const leadsApi = {
+  save: (id: string, data: SaveLeadRequest) => api.put(`/leads/${id}`, data),
+  remove: (id: string) => api.delete(`/leads/${id}`),
+};
+
+export interface FacetDto { value: string; label: string; count: number }
+export interface ProductFacetsDto { brands: FacetDto[]; resolutions: FacetDto[]; placements: FacetDto[]; minPrice: number; maxPrice: number }
+
+export interface StockItemDto {
+  id: number;
+  name: string;
+  slug: string;
+  sku?: string;
+  imageUrl?: string;
+  categoryName: string;
+  brandName: string;
+  stock: number;
+  lowStockLevel: number;
+  availability: ProductAvailability;
+  isActive: boolean;
+}
+
+export interface UpdateStockRequest { stock?: number; lowStockLevel?: number; availability?: ProductAvailability }
+
+export const stockApi = {
+  getAll: () => api.get<StockItemDto[]>('/admin/stock'),
+  update: (id: number, data: UpdateStockRequest) => api.patch<StockItemDto>(`/admin/stock/${id}`, data),
+};
+
+export const deliveryApi = {
+  getRates: () => api.get<DeliveryRates>('/delivery-rates'),
 };
 
 export const reviewsApi = {
@@ -502,7 +611,13 @@ export const cartApi = {
 };
 
 export const ordersApi = {
-  place: (data: PlaceOrderRequest) => api.post<{ orderId: number; orderNumber?: string; invoiceToken?: string; gatewayUrl?: string }>('/orders', data),
+  place: (data: PlaceOrderRequest) => api.post<PlacedOrder>('/orders', data),
+  /** Today's prices and availability for a cart. */
+  quote: (lines: CartLines) => api.post<CartQuote>('/orders/quote', lines),
+  getRetry: (orderNumber: string, token?: string) =>
+    api.get<RetryInfo>(`/orders/${encodeURIComponent(orderNumber)}/retry`, { params: { token } }),
+  retry: (orderNumber: string, data: RetryPaymentRequest) =>
+    api.post<PlacedOrder>(`/orders/${encodeURIComponent(orderNumber)}/retry`, data),
   /** The order just placed, for its invoice; works for guests using the token PlaceOrder returned. */
   getInvoiceOrder: (orderNumber: string, token: string) => api.get<OrderDto>('/orders/invoice', { params: { orderNumber, token } }),
   getMyOrders: () => api.get<OrderDto[]>('/orders'),

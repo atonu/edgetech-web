@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/i18n/LocaleProvider';
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { usePathname, useRouter } from '@/i18n/navigation';
@@ -32,6 +33,7 @@ const RATING_LABELS: Record<number, string> = {
 };
 
 export default function PostOrderReviewModal({ isOpen, items, onClose }: Props) {
+  const tr = useTr();
   const router = useRouter();
   const pathname = usePathname();
   const { isAuthenticated } = useAuthStore();
@@ -70,7 +72,7 @@ export default function PostOrderReviewModal({ isOpen, items, onClose }: Props) 
         comment: currentComment.trim() || undefined,
       });
 
-      toast.success(`Thank you! Review submitted for ${currentItem.name}`);
+      toast.success(tr('Thank you! Your review has been submitted.'));
       const nextReviewed = new Set(reviewedProductIds);
       nextReviewed.add(currentItem.productId);
       setReviewedProductIds(nextReviewed);
@@ -80,13 +82,13 @@ export default function PostOrderReviewModal({ isOpen, items, onClose }: Props) 
       if (nextUnreviewedIdx !== -1) {
         setSelectedIdx(nextUnreviewedIdx);
       } else {
-        // All done! Close modal smoothly
+        // All done! Close smoothly
         setTimeout(() => {
           onClose();
         }, 600);
       }
     } catch {
-      toast.error('Failed to submit review. You can try again from the product page.');
+      toast.error(tr('Your review was not saved. You can try again on the product page.'));
     } finally {
       setSubmitting(false);
     }
@@ -106,16 +108,16 @@ export default function PostOrderReviewModal({ isOpen, items, onClose }: Props) 
           {/* Header */}
           <div className={styles.modalHeader}>
             <div>
-              <h2 className={styles.headerTitle}>Rate Your Experience</h2>
+              <h2 className={styles.headerTitle}>{tr('Rate your products')}</h2>
               <p className={styles.headerSubtitle}>
-                Help other customers by sharing your quick review and rating.
+                {tr('Your rating helps other buyers.')}
               </p>
             </div>
             <button
               type="button"
               className={styles.closeBtn}
               onClick={onClose}
-              aria-label="Close modal"
+              aria-label={tr('Close')}
             >
               <X size={20} />
             </button>
@@ -166,7 +168,7 @@ export default function PostOrderReviewModal({ isOpen, items, onClose }: Props) 
                 <h4 className={styles.productName}>{currentItem.name}</h4>
                 {isCurrentReviewed && (
                   <span style={{ fontSize: '0.78rem', color: 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <Check size={12} /> Review Submitted
+                    <Check size={12} /> {tr('Review sent')}
                   </span>
                 )}
               </div>
@@ -174,7 +176,7 @@ export default function PostOrderReviewModal({ isOpen, items, onClose }: Props) 
 
             {/* Rating Stars Picker */}
             <div className={styles.ratingSection}>
-              <span className={styles.ratingLabel}>Select your rating:</span>
+              <span className={styles.ratingLabel}>{tr('Your rating:')}</span>
               <div className={styles.starsRow}>
                 {Array.from({ length: 5 }).map((_, i) => {
                   const starValue = i + 1;
@@ -187,7 +189,7 @@ export default function PostOrderReviewModal({ isOpen, items, onClose }: Props) 
                       onMouseEnter={() => setHoverRating(starValue)}
                       onMouseLeave={() => setHoverRating(null)}
                       onClick={() => handleRatingChange(currentItem.productId, starValue)}
-                      title={`${starValue} Stars`}
+                      aria-label={tr(RATING_LABELS[starValue])}
                     >
                       <Star size={28} fill={active ? 'currentColor' : 'none'} />
                     </button>
@@ -195,16 +197,16 @@ export default function PostOrderReviewModal({ isOpen, items, onClose }: Props) 
                 })}
               </div>
               <span className={styles.ratingBadge}>
-                {RATING_LABELS[hoverRating ?? currentRating]}
+                {tr(RATING_LABELS[hoverRating ?? currentRating])}
               </span>
             </div>
 
             {/* Comment Textarea */}
             <div className={styles.commentField}>
-              <label className={styles.commentLabel}>Review comment (optional):</label>
+              <label className={styles.commentLabel}>{tr('Comment (optional)')}</label>
               <textarea
                 className={styles.textarea}
-                placeholder="What did you like about this product? How was the performance?"
+                placeholder={tr('What did you think of this product?')}
                 value={currentComment}
                 onChange={e => handleCommentChange(currentItem.productId, e.target.value)}
                 rows={3}
@@ -219,7 +221,7 @@ export default function PostOrderReviewModal({ isOpen, items, onClose }: Props) 
               className={styles.cancelBtn}
               onClick={onClose}
             >
-              Skip / Maybe Later
+              {tr('Not now')}
             </button>
             <button
               type="button"
@@ -227,7 +229,7 @@ export default function PostOrderReviewModal({ isOpen, items, onClose }: Props) 
               onClick={handleSubmitCurrent}
               disabled={submitting || isCurrentReviewed}
             >
-              {submitting ? 'Submitting...' : isCurrentReviewed ? 'Reviewed' : 'Submit Review'}
+              {submitting ? tr('Submitting…') : isCurrentReviewed ? tr('Reviewed') : tr('Submit review')}
             </button>
           </div>
         </motion.div>

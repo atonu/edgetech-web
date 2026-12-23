@@ -152,7 +152,7 @@ export function trackViewCart(items: Ga4Item[]) {
 }
 
 // ---------------------------------------------------------------------------
-// Checkout funnel — one event per step, each step also has its own URL
+// Checkout funnel: one page, one event per finished part
 // ---------------------------------------------------------------------------
 
 export function trackBeginCheckout(items: Ga4Item[]) {
@@ -175,6 +175,7 @@ export function trackPurchase(args: {
   transactionId: string;
   items: Ga4Item[];
   value: number;
+  shipping?: number;
   paymentMethod: string;
   isEmi: boolean;
   emiTenureMonths?: number;
@@ -186,7 +187,7 @@ export function trackPurchase(args: {
     {
       transaction_id: args.transactionId,
       value: args.value,
-      shipping: 0,
+      shipping: args.shipping ?? 0,
       tax: 0,
       items: args.items,
     },

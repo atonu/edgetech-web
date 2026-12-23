@@ -3,22 +3,28 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from '@/i18n/Link';
-import { ArrowLeft, Check, ChevronRight, Package as PackageIcon, ShoppingCart, Zap } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Package as PackageIcon, ShoppingCart } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { PackageDto, packagesApi } from '@/lib/api';
+import { PackageDto, packageCanOrder, packagesApi } from '@/lib/api';
 import { aggregatePackageItems } from '@/lib/packageItems';
 import { getImageUrl } from '@/lib/imageUrl';
 import { useCartStore } from '@/store/useCartStore';
-import { useLocale } from '@/i18n/LocaleProvider';
+import { useLocale, useT, useTr } from '@/i18n/LocaleProvider';
+import { localizePath } from '@/i18n/config';
+import { absoluteUrl } from '@/lib/seo';
+import { useWhatsAppMessage } from '@/store/useWhatsAppStore';
 import { formatTaka } from '@/lib/money';
 import { Skeleton } from '@/components/ui/Skeleton';
 import styles from './package-detail.module.css';
 
 export default function PackageDetail({ id, initial }: { id: number; initial: PackageDto | null }) {
+  const tr = useTr();
   const locale = useLocale();
   const [pkg, setPkg] = useState<PackageDto | null>(initial);
   const [loading, setLoading] = useState(!initial);
   const { addPackage } = useCartStore();
+  const t = useT();
+  useWhatsAppMessage(pkg && t.product.whatsAppText(pkg.name, formatTaka(pkg.packagePrice, locale), absoluteUrl(localizePath(`/packages/${pkg.id}`, locale))));
 
   useEffect(() => {
     // Refresh the server copy, so the price is current.
@@ -31,7 +37,7 @@ export default function PackageDetail({ id, initial }: { id: number; initial: Pa
   const addToCart = () => {
     if (!pkg) return;
     addPackage(pkg, 1);
-    toast.success(`${pkg.name} added to cart!`);
+    toast.success(tr('{name} added to cart', { name: pkg.name }));
   };
 
   if (loading) {
@@ -54,9 +60,9 @@ export default function PackageDetail({ id, initial }: { id: number; initial: Pa
         <div className="container">
           <div className={styles.empty}>
             <PackageIcon size={48} />
-            <h1>Package not found</h1>
-            <p>This package may have been removed or is no longer available.</p>
-            <Link href="/packages" className="btn btn-primary">Browse packages</Link>
+            <h1>{tr('Package not found')}</h1>
+            <p>{tr('This package may have been removed or is no longer available.')}</p>
+            <Link href="/packages" className="btn btn-primary">{tr('Browse packages')}</Link>
           </div>
         </div>
       </div>
@@ -71,8 +77,8 @@ export default function PackageDetail({ id, initial }: { id: number; initial: Pa
     <div className={styles.page}>
       <div className="container">
         <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link href="/">Home</Link><ChevronRight size={14} />
-          <Link href="/packages">Packages</Link><ChevronRight size={14} />
+          <Link href="/">{tr('Home')}</Link><ChevronRight size={14} />
+          <Link href="/packages">{tr('Packages')}</Link><ChevronRight size={14} />
           <span>{pkg.name}</span>
         </nav>
 
@@ -83,33 +89,31 @@ export default function PackageDetail({ id, initial }: { id: number; initial: Pa
             ) : (
               <div className={styles.imagePlaceholder}><PackageIcon size={64} /></div>
             )}
-            {savings > 0 && <span className={styles.savingsBadge}>Save {savingsPercent}%</span>}
+            {savings > 0 && <span className={styles.savingsBadge}>{tr('Save {percent}%', { percent: savingsPercent })}</span>}
           </div>
 
           <div className={styles.info}>
-            <span className="section-label"><PackageIcon size={14} /> Ready-Made Package</span>
+            <span className="section-label"><PackageIcon size={14} /> {tr('Ready-made package')}</span>
             <h1>{pkg.name}</h1>
             {pkg.description && <p className={styles.description}>{pkg.description}</p>}
             <div className={styles.pricing}>
               <strong>{formatTaka(pkg.packagePrice, locale)}</strong>
               {pkg.regularPrice > pkg.packagePrice && <del>{formatTaka(pkg.regularPrice, locale)}</del>}
             </div>
-            <p className={styles.includedSummary}><Check size={16} /> Includes {items.length} product{items.length === 1 ? '' : 's'} ({items.reduce((sum, item) => sum + item.quantity, 0)} units)</p>
-            <button type="button" className="btn btn-primary btn-lg" onClick={addToCart}>
-              <ShoppingCart size={18} /> Add Package to Cart
+            <p className={styles.includedSummary}><Check size={16} /> {t.packageContents(items.length, items.reduce((sum, item) => sum + item.quantity, 0))}</p>
+            <button type="button" className="btn btn-primary btn-lg" onClick={addToCart} disabled={!packageCanOrder(pkg)}>
+              {packageCanOrder(pkg) ? <><ShoppingCart size={18} /> {tr('Add package to cart')}</> : tr('Out of stock')}
             </button>
-            <Link href="/packages" className={styles.backLink}><ArrowLeft size={15} /> Back to packages</Link>
+            <Link href="/packages" className={styles.backLink}><ArrowLeft size={15} /> {tr('Back to packages')}</Link>
           </div>
         </section>
 
         <section className={styles.contents}>
           <div className={styles.sectionHeading}>
-            <span className="section-label"><Zap size={14} /> Package contents</span>
-            <h2>Included Products</h2>
-            <p className="text-muted">Review each product and quantity included in this package.</p>
+            <h2>{tr('What is in the package')}</h2>
           </div>
           {items.length === 0 ? (
-            <p className={styles.noItems}>This package has no listed products.</p>
+            <p className={styles.noItems}>{tr('This package has no listed products.')}</p>
           ) : (
             <div className={styles.itemsGrid}>
               {items.map(item => (
@@ -124,8 +128,9 @@ export default function PackageDetail({ id, initial }: { id: number; initial: Pa
                   </div>
                   <div className={styles.itemInfo}>
                     <h3>{item.productName}</h3>
-                    <p>{formatTaka(item.unitPrice, locale)} each</p>
-                    <strong>Line total: {formatTaka(item.unitPrice * item.quantity, locale)}</strong>
+                    {(item.availability ?? 'InStock') !== 'InStock' && <p style={{ color: 'var(--color-error)' }}>{tr('Out of stock')}</p>}
+                    <p>{tr('{price} each', { price: formatTaka(item.unitPrice, locale) })}</p>
+                    <strong>{tr('Total: {price}', { price: formatTaka(item.unitPrice * item.quantity, locale) })}</strong>
                   </div>
                 </article>
               ))}

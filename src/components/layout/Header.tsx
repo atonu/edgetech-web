@@ -3,21 +3,28 @@ import Link from '@/i18n/Link';
 import Image from 'next/image';
 import { usePathname } from '@/i18n/navigation';
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { ShoppingCart, Search, Menu, X, User, LogOut, ChevronDown, Package, Shield, Sun, Moon, ArrowRight, Phone, Home } from 'lucide-react';
+import { ShoppingCart, Search, Menu, X, User, LogOut, ChevronDown, Package, Shield, Sun, Moon, ArrowRight, Phone, Home, LayoutGrid, MessageCircle, Languages } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { categoriesApi, CategoryDto } from '@/lib/api';
-import { localizePath } from '@/i18n/config';
-import { useLocale, useT } from '@/i18n/LocaleProvider';
+import { BANGLA_PUBLIC, localizePath } from '@/i18n/config';
+import { useLocale, useT, useTr } from '@/i18n/LocaleProvider';
+import Sheet from '@/components/ui/Sheet';
+import { useWhatsAppUrl } from '@/store/useWhatsAppStore';
 import SearchSuggestions from './SearchSuggestions';
 import styles from './Header.module.css';
 
 type ThemeMode = 'dark' | 'light';
 
+const hasProducts = (category: CategoryDto) => (category.productCount ?? 1) > 0; // an older API sends no count: show it
+
 export default function Header() {
   const pathname = usePathname();
   const locale = useLocale();
   const t = useT().nav;
+  const tr = useTr();
+  const whatsAppUrl = useWhatsAppUrl();
+  const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   // Phones: both bars slide away while scrolling down and come back on any scroll up.
   const [barsHidden, setBarsHidden] = useState(false);
@@ -179,6 +186,8 @@ export default function Header() {
     }
   };
 
+  const otherLanguageUrl = localizePath(pathname, locale === 'bn' ? 'en' : 'bn');
+
   const navLinks = [
     { href: '/', label: t.home },
     { href: '/products', label: t.products },
@@ -215,7 +224,7 @@ export default function Header() {
               onChange={e => { setSearchQuery(e.target.value); setSuggestOpen(true); }}
               onFocus={() => setSuggestOpen(true)}
               onBlur={() => setSuggestOpen(false)}
-              aria-label="Search products"
+              aria-label={tr('Search products')}
             />
             {suggestOpen && <SearchSuggestions query={searchQuery} onSelect={closeSuggestions} />}
           </form>
@@ -262,7 +271,7 @@ export default function Header() {
                             className={`${styles.megaMenuTitle} ${!hasSub ? styles.megaMenuTitleEmpty : ''}`}
                             onClick={() => setMegaMenuOpen(null)}
                           >
-                            <span>{cat.name}</span>
+                            <span>{tr(cat.name)}</span>
                           </Link>
                           {hasSub && (
                             <div className={styles.megaMenuSubList}>
@@ -273,7 +282,7 @@ export default function Header() {
                                   className={styles.megaMenuSub}
                                   onClick={() => setMegaMenuOpen(null)}
                                 >
-                                  {sub.name}
+                                  {tr(sub.name)}
                                 </Link>
                               ))}
                             </div>
@@ -288,7 +297,7 @@ export default function Header() {
                       className={styles.megaMenuAllLink}
                       onClick={() => setMegaMenuOpen(null)}
                     >
-                      Browse All Products <ArrowRight size={14} />
+                      {tr('Browse all products')} <ArrowRight size={14} />
                     </Link>
                   </div>
                 </div>
@@ -310,7 +319,7 @@ export default function Header() {
                     ref={searchRef}
                     type="text"
                     className={styles.searchInput}
-                    placeholder="Search cameras, DVRs, accessories..."
+                    placeholder={tr('Search cameras, DVRs, accessories...')}
                     value={searchQuery}
                     onChange={e => { setSearchQuery(e.target.value); setSuggestOpen(true); }}
                     onFocus={() => setSuggestOpen(true)}
@@ -342,6 +351,8 @@ export default function Header() {
               {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
             </button>
 
+            {BANGLA_PUBLIC && <a href={otherLanguageUrl} className={`${styles.navLink} ${styles.desktopLanguage}`}>{locale === 'bn' ? 'English' : 'বাংলা'}</a>}
+
             {/* Auth */}
             {isAuthenticated ? (
               <div className={styles.userMenu} ref={userMenuRef}>
@@ -352,12 +363,12 @@ export default function Header() {
                 </button>
                 {userMenuOpen && (
                   <div className={styles.userDropdown}>
-                    <Link href="/account" className={styles.dropdownItem} onClick={() => setUserMenuOpen(false)}><User size={15} /> My Account</Link>
-                    <Link href="/account/orders" className={styles.dropdownItem} onClick={() => setUserMenuOpen(false)}><Package size={15} /> Orders</Link>
+                    <Link href="/account" className={styles.dropdownItem} onClick={() => setUserMenuOpen(false)}><User size={15} /> {tr('My account')}</Link>
+                    <Link href="/account/orders" className={styles.dropdownItem} onClick={() => setUserMenuOpen(false)}><Package size={15} /> {tr('Orders')}</Link>
                     {isAdmin && (
-                      <Link href="/admin" className={`${styles.dropdownItem} ${styles.adminItem}`} onClick={() => setUserMenuOpen(false)}><Shield size={15} /> Admin Panel</Link>
+                      <Link href="/admin" className={`${styles.dropdownItem} ${styles.adminItem}`} onClick={() => setUserMenuOpen(false)}><Shield size={15} /> {tr('Admin panel')}</Link>
                     )}
-                    <button onClick={() => { logout(); setUserMenuOpen(false); }} className={`${styles.dropdownItem} ${styles.logoutItem}`}><LogOut size={15} /> Logout</button>
+                    <button onClick={() => { logout(); setUserMenuOpen(false); }} className={`${styles.dropdownItem} ${styles.logoutItem}`}><LogOut size={15} /> {tr('Log out')}</button>
                   </div>
                 )}
               </div>
@@ -370,7 +381,7 @@ export default function Header() {
               className={styles.mobileMenuBtn}
               onClick={() => setMenuOpen(!menuOpen)}
               aria-expanded={menuOpen}
-              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-label={tr(menuOpen ? 'Close navigation menu' : 'Open navigation menu')}
             >
               {menuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
@@ -383,7 +394,7 @@ export default function Header() {
             <form onSubmit={handleSearch} className={styles.mobileSearch}>
               <input
                 className={styles.searchInput}
-                placeholder="Search..."
+                placeholder={t.search}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
               />
@@ -408,7 +419,7 @@ export default function Header() {
                         className={styles.mobileCategoryTitleLink}
                         onClick={() => setMenuOpen(false)}
                       >
-                        {cat.name}
+                        {tr(cat.name)}
                       </Link>
                       {hasSub && (
                         <button
@@ -434,7 +445,7 @@ export default function Header() {
                             className={styles.mobileSubNavLink}
                             onClick={() => setMenuOpen(false)}
                           >
-                            ↳ {sub.name}
+                            ↳ {tr(sub.name)}
                           </Link>
                         ))}
                       </div>
@@ -445,43 +456,78 @@ export default function Header() {
             </div>
             {isAuthenticated ? (
               <>
-                <Link href="/account" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>My Account</Link>
-                {isAdmin && <Link href="/admin" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>Admin Panel</Link>}
-                <button onClick={() => { logout(); setMenuOpen(false); }} className={styles.mobileNavLink}>Logout</button>
+                <Link href="/account" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('My account')}</Link>
+                {isAdmin && <Link href="/admin" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('Admin panel')}</Link>}
+                <button onClick={() => { logout(); setMenuOpen(false); }} className={styles.mobileNavLink}>{tr('Log out')}</button>
               </>
             ) : (
-              <Link href="/auth/login" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>Login / Register</Link>
+              <Link href="/auth/login" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('Log in or register')}</Link>
             )}
+            <div className={styles.mobileMenuTools}>
+              <a href="tel:+8801329661250" className={styles.mobileNavLink}><Phone size={18} aria-hidden /> +880 1329-661250</a>
+              <button type="button" onClick={toggleTheme} className={styles.mobileNavLink}>
+                {theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} {theme === 'dark' ? tr('Light mode') : tr('Dark mode')}
+              </button>
+              {BANGLA_PUBLIC && <a href={otherLanguageUrl} className={styles.mobileNavLink}><Languages size={18} aria-hidden /> {locale === 'bn' ? 'English' : 'বাংলা'}</a>}
+            </div>
           </div>
         )}
       </header>
 
-      {/* Phone bottom bar: Home, Call, Cart, Account, Theme */}
-      <nav className={`${styles.bottomNav} ${barsHidden && !menuOpen ? styles.bottomNavHidden : ''}`} aria-label="Quick navigation" data-hide-with-buy-bar>
-        <Link href="/" className={`${styles.bottomNavItem} ${pathname === '/' ? styles.bottomNavActive : ''}`}>
+      {/* Phone bottom menu */}
+      <nav className={`${styles.bottomNav} ${barsHidden && !menuOpen ? styles.bottomNavHidden : ''}`} aria-label={tr('Quick navigation')} data-hide-with-buy-bar>
+        <Link href="/" className={`${styles.bottomNavItem} ${pathname === '/' ? styles.bottomNavActive : ''}`} onClick={() => setMenuOpen(false)}>
           <Home size={20} /><span>{t.home}</span>
         </Link>
-        <a href="tel:+8801329661250" className={styles.bottomNavItem} aria-label="Call EdgeTechBD at +880 1329-661250">
-          <Phone size={20} /><span>{t.call}</span>
-        </a>
-        <button type="button" onClick={toggleCart} className={styles.bottomNavItem} aria-label="Cart">
+        <button
+          type="button"
+          onClick={() => setCategorySheetOpen(true)}
+          className={`${styles.bottomNavItem} ${pathname === '/products' ? styles.bottomNavActive : ''}`}
+        >
+          <LayoutGrid size={20} /><span>{t.categories}</span>
+        </button>
+        <button type="button" onClick={toggleCart} className={styles.bottomNavItem}>
           <span className={styles.bottomNavIcon}>
             <ShoppingCart size={20} />
             {mounted && count() > 0 && <span className={styles.cartBadge}>{count()}</span>}
           </span>
           <span>{t.cart}</span>
         </button>
+        <a href={whatsAppUrl} target="_blank" rel="noopener noreferrer" className={styles.bottomNavItem}>
+          <MessageCircle size={20} /><span>WhatsApp</span>
+        </a>
         <Link
           href={isAuthenticated ? '/account' : '/auth/login'}
           className={`${styles.bottomNavItem} ${pathname.startsWith('/account') || pathname.startsWith('/auth') ? styles.bottomNavActive : ''}`}
+          onClick={() => setMenuOpen(false)}
         >
-          <User size={20} /><span>{isAuthenticated ? t.account : t.login}</span>
+          <User size={20} /><span>{t.account}</span>
         </Link>
-        <button type="button" onClick={toggleTheme} className={styles.bottomNavItem} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
-          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-          <span>{theme === 'dark' ? t.light : t.dark}</span>
-        </button>
       </nav>
+
+      {categorySheetOpen && (
+        <Sheet title={t.categories} onClose={() => setCategorySheetOpen(false)}>
+          <ul className={styles.sheetCategories}>
+            {orderedCategories.filter(hasProducts).map(cat => (
+              <li key={cat.id}>
+                <Link href={`/products?category=${encodeURIComponent(cat.slug || cat.name)}`} onClick={() => setCategorySheetOpen(false)}>{tr(cat.name)}</Link>
+                {(cat.subCategories ?? []).filter(hasProducts).map(sub => (
+                  <Link
+                    key={sub.id}
+                    href={`/products?category=${encodeURIComponent(cat.slug || cat.name)}&subcategory=${encodeURIComponent(sub.slug || sub.name)}`}
+                    className={styles.sheetSubcategory}
+                    onClick={() => setCategorySheetOpen(false)}
+                  >
+                    {tr(sub.name)}
+                  </Link>
+                ))}
+              </li>
+            ))}
+            <li><Link href="/packages" onClick={() => setCategorySheetOpen(false)}>{t.packages}</Link></li>
+            <li><Link href="/products" onClick={() => setCategorySheetOpen(false)}>{t.products}</Link></li>
+          </ul>
+        </Sheet>
+      )}
 
       {/* Spacer */}
       <div style={{ height: '72px' }} />

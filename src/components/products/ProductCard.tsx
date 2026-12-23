@@ -86,7 +86,7 @@ export default function ProductCard({ product, index = 0 }: Props) {
         )}
         {canOrder && (
           <button type="button" className={styles.cartBtn} onClick={handleAddToCart} aria-label={`${t.addToCart}: ${product.name}`} title={t.addToCart}>
-            <ShoppingCart size={17} aria-hidden />
+            <ShoppingCart size={26} aria-hidden />
           </button>
         )}
       </div>

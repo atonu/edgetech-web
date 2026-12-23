@@ -106,7 +106,7 @@ export const DEFAULT_INVOICE_CONFIG: InvoiceConfig = {
     phone: '+880 1329-661250',
     email: 'info@edgetech.com.bd',
     website: 'edgetech.com.bd',
-    tradeLicense: 'TRAD/DNCC/042819/2023',
+    tradeLicense: 'TRAD/DNCC/111962/2022',
     taxId: '',
   },
   colors: {

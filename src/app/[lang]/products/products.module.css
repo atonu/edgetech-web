@@ -73,18 +73,22 @@
   color: var(--color-bg);
 }
 
-.filterToggle {
-  display: none;
-  position: relative;
+.filterToggle { display: none; }
+
+.showResults { flex: 1; justify-content: center; }
+
+.subcategories {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+
+.subcategories .filterOption { flex: none; }
 
 .mobileSearchContainer {
   display: none;
-}
-
-.desktopSearchGroup {
-  display: flex;
-  flex-direction: column;
 }
 
 .filterBadge {
@@ -110,8 +114,6 @@
 .sidebar {
   display: block;
 }
-
-.sidebarOpen { display: block; }
 
 .filterCard {
   background: var(--color-surface);
@@ -146,11 +148,8 @@
 
 .filterLabel {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-muted);
   margin-bottom: 12px;
 }
 
@@ -203,13 +202,14 @@
   border-color: var(--color-surface-3);
 }
 
-.filterOptionActive {
+.filterOption[aria-pressed='true'] {
   background: rgba(0, 200, 224, 0.15);
   color: var(--color-primary);
   border-color: rgba(0, 200, 224, 0.3);
 }
 
 .priceInputs {
+  margin-top: 10px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -217,6 +217,7 @@
 
 .priceInputs input {
   flex: 1;
+  min-width: 0;
   padding: 8px 10px;
   font-size: 0.82rem;
 }
@@ -288,7 +289,16 @@
   .filterToggle {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-surface-3);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+    font-size: 0.9rem;
+    font-weight: 600;
   }
   .mobileSearchContainer {
     display: block;
@@ -318,19 +328,10 @@
     font-size: 0.92rem;
     color: var(--color-text);
   }
-  .desktopSearchGroup {
-    display: none !important;
-  }
   .content { grid-template-columns: 1fr; }
   .sidebar { display: none; }
-  .sidebarOpen {
-    display: block;
-    margin-bottom: 20px;
-  }
-  .filterCard {
-    position: static;
-    padding: 18px;
-  }
+  .filterOption { min-height: 40px; padding: 8px 16px; font-size: 0.88rem; }
+  .priceInputs input { min-height: 44px; font-size: 16px; } /* below 16px iOS zooms the page */
   .productArea :global(.grid-5),
   .productArea :global(.grid-4) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -350,24 +351,12 @@
   }
   .headerControls {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     width: 100%;
   }
-  .sortWrap {
-    grid-column: 1 / -1;
-  }
-  .viewToggle {
-    justify-self: start;
-  }
-  .filterToggle {
-    min-height: 44px;
-    justify-self: end;
-  }
-  .viewBtn {
-    min-width: 44px;
-    min-height: 44px;
-  }
+  .sortSelect { min-height: 44px; }
+  .viewToggle { display: none; } /* two columns fit best */
   .mobileSearchContainer {
     margin-top: -8px;
     margin-bottom: 16px;

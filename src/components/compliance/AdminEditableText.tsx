@@ -1,4 +1,5 @@
 'use client';
+import { useTr } from '@/i18n/LocaleProvider';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Pencil, X, Check, Loader2 } from 'lucide-react';
@@ -29,6 +30,7 @@ export default function AdminEditableText({
   children,
   iconPrefix,
 }: AdminEditableTextProps) {
+  const tr = useTr();
   const { user, isHydrated } = useAuthStore();
   const isAdmin = isHydrated && user?.role === 'Admin';
 
@@ -36,13 +38,14 @@ export default function AdminEditableText({
   const [draft, setDraft] = useState(value);
   const [saving, setSaving] = useState(false);
 
-  const displayValue = value || (typeof children === 'string' ? children : '');
+  const displayValue = tr(value || (typeof children === 'string' ? children : ''));
+  const content = typeof children === 'string' ? tr(children) : children;
 
   if (!isAdmin) {
     return (
       <Component className={className} style={style}>
         {iconPrefix}
-        {children || displayValue}
+        {content || displayValue}
       </Component>
     );
   }
@@ -78,7 +81,7 @@ export default function AdminEditableText({
     <>
       <Component className={className} style={style}>
         {iconPrefix}
-        <span>{children || displayValue}</span>
+        <span>{content || displayValue}</span>
         <button
           type="button"
           className={styles.editIconBtn}

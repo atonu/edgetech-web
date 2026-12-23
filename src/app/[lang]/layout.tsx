@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import '../globals.css';
 import LocaleProvider from '@/i18n/LocaleProvider';
+import { bangla } from '@/i18n/bn';
 import { isLocale, locales } from '@/i18n/config';
 import { SITE_URL } from '@/lib/seo';
 import Providers from '@/components/Providers';
@@ -66,7 +67,7 @@ export default async function RootLayout({ children, params }: { children: React
         <Suspense fallback={null}>
           <RouteTracker />
         </Suspense>
-        <LocaleProvider locale={lang}>
+        <LocaleProvider locale={lang} texts={lang === 'bn' ? bangla : {}}>
         <Providers>
           <NumberInputFix />
           <Header />

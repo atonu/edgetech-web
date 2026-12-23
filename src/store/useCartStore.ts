@@ -1,13 +1,15 @@
 // src/store/useCartStore.ts
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { ProductListDto, PackageDto } from '@/lib/api';
+import { CartQuote, ProductListDto, PackageDto } from '@/lib/api';
 import { itemFromCartItem, itemFromProduct, trackAddToCart, trackRemoveFromCart } from '@/lib/gtm';
 import { aggregatePackageItems } from '@/lib/packageItems';
 
 export interface CartItem {
   id: number;
   productId: number;
+  /** Missing on carts saved before links used it. */
+  slug?: string;
   productName: string;
   imageUrl?: string;
   price: number;
@@ -53,6 +55,8 @@ interface CartState {
   orderPackage: (pkg: PackageDto) => void;
   removePackage: (packageId: number) => void;
   updatePackageQuantity: (packageId: number, quantity: number) => void;
+  /** Replaces saved prices with today's. Returns true if any changed. */
+  syncPrices: (quote: CartQuote) => boolean;
   clearCart: () => void;
   toggleCart: () => void;
   openCart: () => void;
@@ -79,7 +83,7 @@ export const useCartStore = create<CartState>()(
         } else {
           set(s => ({
             items: [...s.items, {
-              id: Date.now(), productId: product.id, productName: product.name,
+              id: Date.now(), productId: product.id, slug: product.slug, productName: product.name,
               imageUrl: product.primaryImageUrl, price: product.price,
               discountPrice: product.discountPrice, quantity, stock: product.stock
             }]
@@ -138,6 +142,25 @@ export const useCartStore = create<CartState>()(
       updatePackageQuantity: (packageId, quantity) => {
         if (quantity <= 0) { get().removePackage(packageId); return; }
         set(s => ({ packages: s.packages.map(p => p.packageId === packageId ? { ...p, quantity } : p) }));
+      },
+      syncPrices: (quote) => {
+        const prices = new Map(quote.items.map(i => [i.productId, i.unitPrice]));
+        const packagePrices = new Map(quote.packages.map(p => [p.packageId, p.packagePrice]));
+        let changed = false;
+        const items = get().items.map(item => {
+          const now = prices.get(item.productId);
+          if (now === undefined || now === (item.discountPrice ?? item.price)) return item;
+          changed = true;
+          return now < item.price ? { ...item, discountPrice: now } : { ...item, price: now, discountPrice: undefined };
+        });
+        const packages = get().packages.map(pkg => {
+          const now = packagePrices.get(pkg.packageId);
+          if (now === undefined || now === pkg.packagePrice) return pkg;
+          changed = true;
+          return { ...pkg, packagePrice: now };
+        });
+        if (changed) set({ items, packages });
+        return changed;
       },
       clearCart: () => set({ items: [], packages: [] }),
       toggleCart: () => set(s => ({ isOpen: !s.isOpen })),

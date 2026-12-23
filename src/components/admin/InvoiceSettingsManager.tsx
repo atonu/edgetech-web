@@ -68,11 +68,13 @@ export default function InvoiceSettingsManager() {
   const parsed = useMemo(() => parseInvoiceConfigJson(text), [text]);
   const valid = parsed.errors.length === 0;
   const [lastValid, setLastValid] = useState<InvoiceConfig>(DEFAULT_INVOICE_CONFIG);
-  const config = useMemo(() => (valid ? resolveInvoiceConfig(parsed.config) : lastValid), [valid, parsed, lastValid]);
+  // Must not depend on lastValid: that made the page render itself again without end.
+  const current = useMemo(() => (valid ? resolveInvoiceConfig(parsed.config) : null), [valid, parsed]);
+  const config = current ?? lastValid;
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- keep the preview on the last good config while JSON is mid-edit
-    if (valid) setLastValid(config);
-  }, [valid, config]);
+    if (current) setLastValid(current);
+  }, [current]);
 
   const dirty = text !== savedText;
 

@@ -13,7 +13,7 @@ type BannerType = 'home' | 'product';
 
 const DEFAULT_HOME_SECTIONS: PolicySectionDto[] = [
   { order: 1, title: '100% Genuine Products', body: 'Direct from authorized brand distributors', highlightTitle: 'GENUINE', highlightText: '🛡️' },
-  { order: 2, title: 'Express Fast Delivery', body: 'Inside Dhaka 5 Days • Nationwide 10 Days', highlightTitle: 'EXPRESS', highlightText: '🚚' },
+  { order: 2, title: 'Express Fast Delivery', body: 'Inside Dhaka 3 Days • Nationwide 7 Days', highlightTitle: 'EXPRESS', highlightText: '🚚' },
   { order: 3, title: '7-10 Days Return & Exchange', body: 'Hassle-free replacement guarantee', highlightTitle: 'EXCHANGE', highlightText: '🔄' },
   { order: 4, title: '0% EMI Facility Available', body: 'Up to 36 months on major credit cards', highlightTitle: '0% EMI', highlightText: '💳' },
   { order: 5, title: '24/7 Expert Technical Support', body: 'Certified security engineers on standby', highlightTitle: 'SUPPORT', highlightText: '🎧' },
@@ -21,7 +21,7 @@ const DEFAULT_HOME_SECTIONS: PolicySectionDto[] = [
 ];
 
 const DEFAULT_PRODUCT_SECTIONS: PolicySectionDto[] = [
-  { order: 1, title: 'Fast Delivery', body: 'Inside Dhaka 5 Days • Outside Dhaka 10 Days nationwide express shipping.', highlightTitle: 'DELIVERY', highlightText: '🚚' },
+  { order: 1, title: 'Fast Delivery', body: 'Inside Dhaka 3 Days • Outside Dhaka 7 Days nationwide express shipping.', highlightTitle: 'DELIVERY', highlightText: '🚚' },
   { order: 2, title: 'Official Warranty', body: '100% Genuine product with authorized brand warranty support.', highlightTitle: 'WARRANTY', highlightText: '🛡️' },
   { order: 3, title: 'Easy Exchange', body: '7 to 10 working days hassle-free return and exchange guarantee.', highlightTitle: 'EXCHANGE', highlightText: '🔄' },
 ];

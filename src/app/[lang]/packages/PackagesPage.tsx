@@ -1,4 +1,5 @@
 'use client';
+import { useTr } from '@/i18n/LocaleProvider';
 import { useEffect, useState } from 'react';
 import Link from '@/i18n/Link';
 import { Package, Boxes } from 'lucide-react';
@@ -9,13 +10,14 @@ import PackageShowcaseCard from '@/components/products/PackageShowcaseCard';
 import styles from './packages.module.css';
 
 export default function PackagesPage({ initial }: { initial: PackageDto[] | null }) {
+  const tr = useTr();
   const [packages, setPackages] = useState<PackageDto[]>(initial ?? []);
   const [loading, setLoading] = useState(!initial);
 
   useEffect(() => {
     packagesApi.getAll()
       .then(res => setPackages(res.data ?? []))
-      .catch(() => { if (!initial) toast.error('Failed to load packages.'); })
+      .catch(() => { if (!initial) toast.error(tr('Failed to load packages.')); })
       .finally(() => setLoading(false));
   }, [initial]);
 
@@ -23,9 +25,9 @@ export default function PackagesPage({ initial }: { initial: PackageDto[] | null
     <div className={styles.page}>
       <div className="container">
         <div className={styles.header}>
-          <span className="section-label"><Boxes size={14} /> Bundle Packages</span>
-          <h1><span className="gradient-text">Ready-Made Packages</span></h1>
-          <p className="text-muted">Curated bundles at a special price. Add a full setup to your cart in a single click.</p>
+          <span className="section-label"><Boxes size={14} /> {tr('Bundle packages')}</span>
+          <h1><span className="gradient-text">{tr('Ready-made packages')}</span></h1>
+          <p className="text-muted">{tr('Full setups at one price. Add everything to your cart in one tap.')}</p>
         </div>
 
         {loading ? (
@@ -43,10 +45,10 @@ export default function PackagesPage({ initial }: { initial: PackageDto[] | null
         ) : packages.length === 0 ? (
           <div className={styles.emptyState}>
             <Package size={64} />
-            <h2>No packages available yet</h2>
-            <p className="text-muted">Check back soon, or build your own custom solution.</p>
+            <h2>{tr('No packages available yet')}</h2>
+            <p className="text-muted">{tr('Check back soon, or build your own setup.')}</p>
             <Link href="/package-builder" className="btn btn-primary btn-lg" style={{ marginTop: 16 }}>
-              Build Your Solution
+              {tr('Build Your Solution')}
             </Link>
           </div>
         ) : (

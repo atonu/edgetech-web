@@ -122,7 +122,7 @@ export function buildInvoice(order: OrderDto, cfg: InvoiceConfig): InvoiceData {
   }
 
   const subtotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
-  const shipping = 0; // Delivery is not charged separately on EdgeTech orders today.
+  const shipping = order.deliveryCharge ?? 0;
   const codCharge = order.codCharge ?? 0;
   const hiddenServices = cfg.show.services ? 0 : (order.services ?? []).reduce((s, x) => s + x.unitPrice * x.quantity, 0);
   const grandTotal = order.totalAmount;
@@ -156,8 +156,10 @@ export const SAMPLE_ORDER: OrderDto = {
   orderNumber: 'ET-001042',
   status: 'Verified',
   paymentStatus: 'Paid',
-  totalAmount: 43582,
+  totalAmount: 43652,
   codCharge: 432,
+  deliveryArea: 'InsideDhaka',
+  deliveryCharge: 70,
   customer: { fullName: 'Rahim Uddin', email: 'rahim@example.com', phone: '01700-000000' },
   shippingAddress: {
     fullName: 'Rahim Uddin',

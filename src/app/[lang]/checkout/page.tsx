@@ -1,547 +1,463 @@
 'use client';
-import { Suspense, useEffect, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from '@/i18n/navigation';
-import Link from '@/i18n/Link';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { CreditCard, Truck, MapPin, ChevronRight, ShieldCheck, Check, Zap, Package } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useCartStore } from '@/store/useCartStore';
-import { useAuthStore } from '@/store/useAuthStore';
-import { ordersApi, servicesApi, ServiceItemDto } from '@/lib/api';
-import { adIdentifiers } from '@/lib/adIdentifiers';
-import { getImageUrl } from '@/lib/imageUrl';
-import { Spinner } from '@/components/ui/Spinner';
-import {
-  itemFromCartItem,
-  trackAddPaymentInfo,
-  trackAddShippingInfo,
-  trackBeginCheckout,
-  trackCheckoutError,
-  trackMetaPurchase,
-  trackPurchase,
-} from '@/lib/gtm';
+import { Package, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
-import styles from './checkout.module.css';
+import Link from '@/i18n/Link';
+import { useLocale, useT } from '@/i18n/LocaleProvider';
+import { useRouter, useSearchParams } from '@/i18n/navigation';
+import PaymentMethods, { type EmiPlan, type PaymentMethod } from '@/components/checkout/PaymentMethods';
+import styles from '@/components/checkout/checkout.module.css';
+import { Spinner } from '@/components/ui/Spinner';
+import { useDeliveryRates } from '@/hooks/useDeliveryRates';
+import { adIdentifiers } from '@/lib/adIdentifiers';
+import { DeliveryArea, ServiceItemDto, UnavailableLine, leadsApi, ordersApi, servicesApi } from '@/lib/api';
+import { finishPurchase, forgetLead, leadId, loadDetails, loadLeadId, loadPendingPurchase, saveDetails, saveOrderAccess, savePendingPurchase } from '@/lib/checkoutStorage';
+import { DISTRICTS } from '@/lib/districts';
+import { itemFromCartItem, trackAddPaymentInfo, trackAddShippingInfo, trackBeginCheckout, trackCheckoutError } from '@/lib/gtm';
+import { getImageUrl } from '@/lib/imageUrl';
+import { formatTaka } from '@/lib/money';
+import { bdMobile } from '@/lib/phone';
+import { useAuthStore } from '@/store/useAuthStore';
+import { useCartStore } from '@/store/useCartStore';
 
-// Each checkout step gets its own URL so it is countable as a page in GTM/GA4.
-const STEPS = ['shipping', 'review', 'payment'] as const;
-type Step = (typeof STEPS)[number];
-const STEP_LABELS: Record<Step, string> = { shipping: 'Shipping', review: 'Review', payment: 'Payment' };
+const EMPTY_FORM = { phone: '', fullName: '', address: '', district: '', deliveryArea: null as DeliveryArea | null, notes: '' };
+type Form = typeof EMPTY_FORM;
+type FieldName = 'phone' | 'fullName' | 'deliveryArea' | 'district' | 'address' | 'terms';
 
-function CheckoutContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { items, packages, total, count, clearCart } = useCartStore();
-  const { user } = useAuthStore();
+interface OrderError {
+  response?: { data?: { code?: string; message?: string; unavailable?: UnavailableLine[]; orderNumber?: string; invoiceToken?: string } };
+}
 
-  const stepParam = searchParams.get('step') as Step | null;
-  const requestedStep: Step = stepParam && STEPS.includes(stepParam) ? stepParam : 'shipping';
-  const serviceIdParam = searchParams.get('serviceId');
-  const requestedUnits = Number(searchParams.get('units')) || 1;
-  const serviceId = serviceIdParam ? Number(serviceIdParam) : null;
-  const validServiceId = serviceId !== null && Number.isInteger(serviceId) && serviceId > 0
-    ? serviceId
-    : null;
+const payAgainUrl = (orderNumber: string, reason: string) =>
+  `/checkout/payment-failed?orderNumber=${encodeURIComponent(orderNumber)}&reason=${reason}`;
 
-  const [loadedService, setLoadedService] = useState<{ requestedId: string; service: ServiceItemDto | null } | null>(null);
-  const [serviceUnits, setServiceUnits] = useState(Math.max(1, Math.min(10000, requestedUnits)));
-  const service = loadedService?.requestedId === serviceIdParam ? loadedService.service : null;
-  const serviceLoading = Boolean(validServiceId && loadedService?.requestedId !== serviceIdParam);
-  const [isPlacing, setIsPlacing] = useState(false);
-  const [agreedToTerms, setAgreedToTerms] = useState(false); // MANDATORY unchecked by default
-  const [emiTenure, setEmiTenure] = useState(12);
-  const [emiBank, setEmiBank] = useState('City Bank');
-  const goToStep = (next: Step, replace = false) => {
-    const params = new URLSearchParams();
-    if (next !== 'shipping') params.set('step', next);
-    if (serviceIdParam) {
-      params.set('serviceId', serviceIdParam);
-      params.set('units', String(service?.isPerUnit ? serviceUnits : 1));
-    }
-    const query = params.toString();
-    const url = query ? `/checkout?${query}` : '/checkout';
-    // Scrolls to the top, so phones start each step at its heading.
-    if (replace) router.replace(url); else router.push(url);
-  };
+// Read once per page load: moving around the shop afterwards is not "Back" from the payment page.
+let cameBack = typeof window !== 'undefined'
+  && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward';
 
-  const [form, setForm] = useState({
-    fullName: user ? `${user.firstName} ${user.lastName}` : '',
-    email: user?.email || '',
-    phone: '',
-    address: '',
-    city: '',
-    state: '',
-    postalCode: '',
-    country: 'Bangladesh',
-    notes: '',
-    paymentMethod: 'cod',
-  });
-  // The form lives only in memory: a reload or a shared ?step= link without an address goes back to Shipping.
-  const shippingDone = Boolean(form.fullName && form.phone && form.address && form.city);
-  const step: Step = shippingDone ? requestedStep : 'shipping';
-  const stepIndex = STEPS.indexOf(step) + 1;
-  // Also move the URL back to Shipping, so filling the form doesn't jump ahead before Continue is pressed.
-  useEffect(() => {
-    if (requestedStep !== 'shipping' && !shippingDone) goToStep('shipping', true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-check when the requested step changes
-  }, [requestedStep]);
-
-  const updateField = (field: string, value: string) => {
-    setForm(prev => ({ ...prev, [field]: value }));
-  };
-
-  const isEmi = form.paymentMethod === 'emi';
-  const serviceTotal = service ? service.price * (service.isPerUnit ? serviceUnits : 1) : 0;
-  const subtotal = total() + serviceTotal;
-  // Must match OrdersController.CodChargeFor: 1% of the goods total, whole taka.
-  const codCharge = form.paymentMethod === 'cod' ? Math.round(subtotal / 100) : 0;
-  const totalAmount = subtotal + codCharge;
-  const emiMonthlyAmount = isEmi && emiTenure > 0 ? Math.round(totalAmount / emiTenure) : 0;
+/** The service in ?serviceId=, or null. `loading` until it is known. */
+function useRequestedService() {
+  const params = useSearchParams();
+  const raw = params.get('serviceId');
+  const id = Number(raw);
+  const units = Math.max(1, Math.min(10000, Number(params.get('units')) || 1));
+  const [loaded, setLoaded] = useState<{ raw: string; service: ServiceItemDto | null } | null>(null);
 
   useEffect(() => {
-    if (!serviceIdParam || validServiceId === null) return;
-
+    if (!raw) return;
     let active = true;
     servicesApi.getAll()
-      .then(res => {
-        if (!active) return;
-        const found = res.data.find(item => item.id === validServiceId);
-        setLoadedService({ requestedId: serviceIdParam, service: found ?? null });
-        if (found) {
-          setServiceUnits(found.isPerUnit ? Math.max(1, Math.min(10000, requestedUnits)) : 1);
-        }
-      })
-      .catch(() => {
-        if (active) setLoadedService({ requestedId: serviceIdParam, service: null });
-      });
-
+      .then(res => { if (active) setLoaded({ raw, service: res.data.find(s => s.id === id) ?? null }); })
+      .catch(() => { if (active) setLoaded({ raw, service: null }); });
     return () => { active = false; };
-  }, [serviceIdParam, requestedUnits, validServiceId]);
+  }, [raw, id]);
 
-  // Funnel events fire at most once per visit, so a Back-button hop can't inflate the counts.
-  const fired = useRef<Set<string>>(new Set());
+  const service = raw && loaded?.raw === raw ? loaded.service : null;
+  return { requested: Boolean(raw), loading: Boolean(raw) && loaded?.raw !== raw, service, units: service?.isPerUnit ? units : 1 };
+}
+
+function Checkout() {
+  const router = useRouter();
+  const locale = useLocale();
+  const t = useT().checkout;
+  const areaText = useT().product;
+  const { items, packages, total, clearCart, removeItem, removePackage, syncPrices } = useCartStore();
+  const { user } = useAuthStore();
+  const rates = useDeliveryRates();
+  const { requested: serviceRequested, loading: serviceLoading, service, units } = useRequestedService();
+
+  const [mounted, setMounted] = useState(false);
+  const [form, setForm] = useState<Form>(EMPTY_FORM);
+  const [restored, setRestored] = useState(false);
+  const [method, setMethod] = useState<PaymentMethod>('cod');
+  const [emi, setEmi] = useState<EmiPlan>({ bank: 'City Bank', months: 12 });
+  const [agreed, setAgreed] = useState(false); // must start unticked
+  const [showErrors, setShowErrors] = useState(false);
+  const [unavailable, setUnavailable] = useState<UnavailableLine[]>([]);
+  const [placing, setPlacing] = useState(false);
+  const placedOrder = useRef<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // The cart and the saved details are in the browser, so both are only known after the page opens.
+  useEffect(() => {
+    const saved = loadDetails();
+    if (saved) {
+      setForm(current => ({ ...current, ...saved }));
+      setRestored(true);
+    } else if (user) {
+      setForm(current => ({ ...current, fullName: `${user.firstName} ${user.lastName}`.trim() }));
+    }
+    setMounted(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fill the form once
+  }, []);
+
+  // "Back" from the payment page returns here, either freshly loaded or as it was left. The order exists already,
+  // so go on to paying for it instead of placing it twice.
+  useEffect(() => {
+    const unpaid = cameBack ? loadPendingPurchase()?.purchase.transactionId : null;
+    cameBack = false;
+    if (unpaid) router.replace(payAgainUrl(unpaid, 'pending'));
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted && placedOrder.current) router.replace(payAgainUrl(placedOrder.current, 'pending'));
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, [router]);
+
+  const set = (change: Partial<Form>) => setForm(current => ({ ...current, ...change }));
+
+  const lines = useMemo(() => ({
+    items: items.map(i => ({ productId: i.productId, quantity: i.quantity })),
+    packages: packages.map(p => ({ packageId: p.packageId, quantity: p.quantity })),
+    services: service ? [{ serviceId: service.id, quantity: units }] : [],
+  }), [items, packages, service, units]);
+  const linesKey = JSON.stringify(lines);
+  const hasLines = items.length + packages.length + lines.services.length > 0;
+
+  // Prices in the cart can be days old, so today's prices replace them.
+  const checkPrices = (announce = true) => ordersApi.quote(lines).then(res => {
+    setUnavailable(res.data.unavailable);
+    if (syncPrices(res.data) && announce) toast(t.pricesUpdated);
+  }).catch(() => {}); // the server checks the total again when the order is placed
+  useEffect(() => {
+    if (mounted && hasLines && !placedOrder.current) checkPrices();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- linesKey stands for the lines
+  }, [mounted, hasLines, linesKey]);
+
+  // ----- Totals. They must match OrdersController.ApplyLinesAndTotals.
+  const needsDelivery = items.length + packages.length > 0; // services alone are not shipped
+  const goodsTotal = total() + (service ? service.price * units : 0);
+  const codCharge = method === 'cod' ? Math.round(goodsTotal / 100) : 0;
+  // Null until it is known: no area chosen yet, or the charges could not be loaded.
+  const deliveryCharge = !needsDelivery ? 0
+    : rates && form.deliveryArea ? (form.deliveryArea === 'InsideDhaka' ? rates.insideDhaka : rates.outsideDhaka)
+    : null;
+  const totalAmount = goodsTotal + codCharge + (deliveryCharge ?? 0);
+
+  // ----- Form checks
+  const phone = bdMobile(form.phone);
+  const askDistrict = !needsDelivery || form.deliveryArea === 'OutsideDhaka';
+  const district = needsDelivery && form.deliveryArea === 'InsideDhaka' ? 'Dhaka' : form.district;
+  const errors: Partial<Record<FieldName, string>> = {
+    ...(!phone && { phone: t.phoneError }),
+    ...(!form.fullName.trim() && { fullName: t.nameError }),
+    ...(needsDelivery && !form.deliveryArea && { deliveryArea: t.areaError }),
+    ...(askDistrict && !form.district && { district: t.districtError }),
+    ...(form.address.trim().length < 5 && { address: t.addressError }),
+  };
+  const addressReady = Object.keys(errors).length === 0;
+  if (!agreed) errors.terms = t.agreeError;
+  const errorFor = (field: FieldName) => (showErrors ? errors[field] : undefined);
+  const describe = (field: FieldName) => ({ 'aria-invalid': !!errorFor(field), 'aria-describedby': errorFor(field) ? `${field}-error` : undefined });
+  const errorText = (field: FieldName) => errorFor(field) && <span id={`${field}-error`} className={styles.error}>{errorFor(field)}</span>;
+
+  // ----- Remember the details here, and on the server once the phone number is valid
+  useEffect(() => {
+    if (!mounted) return;
+    const timer = setTimeout(() => {
+      if (placedOrder.current) return;
+      const { phone: typedPhone, fullName, address, district: typedDistrict, deliveryArea } = form;
+      if (typedPhone || fullName || address) saveDetails({ phone: typedPhone, fullName, address, district: typedDistrict, deliveryArea });
+      const id = phone && hasLines ? leadId() : null;
+      if (id && phone) {
+        leadsApi.save(id, { ...lines, phone, name: fullName, address, district, deliveryArea: deliveryArea ?? undefined }).catch(() => {});
+      }
+    }, 1500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- linesKey stands for the lines
+  }, [mounted, form, linesKey]);
+
+  const clearDetails = () => {
+    const id = loadLeadId();
+    if (id) leadsApi.remove(id).catch(() => {});
+    forgetLead();
+    saveDetails(null);
+    setForm(current => ({ ...EMPTY_FORM, notes: current.notes }));
+    setRestored(false);
+    setShowErrors(false);
+  };
+
+  // ----- Funnel events, once per visit
+  const fired = useRef(new Set<string>());
   const fireOnce = (key: string, fn: () => void) => {
     if (fired.current.has(key)) return;
     fired.current.add(key);
     fn();
   };
-
   useEffect(() => {
-    if (items.length === 0) return;
+    if (!mounted || items.length === 0) return;
     const ga4Items = items.map(i => itemFromCartItem(i));
     fireOnce('begin_checkout', () => trackBeginCheckout(ga4Items));
-    if (step === 'review') fireOnce('add_shipping_info', () => trackAddShippingInfo(ga4Items, form.city));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, items.length]);
+    if (addressReady) fireOnce('add_shipping_info', () => trackAddShippingInfo(ga4Items, district));
+  }, [mounted, items, addressReady, district]);
 
-  const handlePlaceOrder = async () => {
-    if (!form.fullName || !form.phone || !form.address || !form.city) {
-      toast.error('Please complete required shipping details.');
-      trackCheckoutError('missing_shipping_details');
-      return;
-    }
-
-    if (!agreedToTerms) {
-      toast.error('You must agree to the Terms & Conditions, Privacy Policy, and Return Policy to place an order.');
-      trackCheckoutError('terms_not_agreed');
-      return;
-    }
-
-    // Snapshot before clearCart() wipes it.
-    const purchasedItems = items.map(i => itemFromCartItem(i));
-    const purchaseValue = totalAmount;
-    const identifiers = adIdentifiers();
-    fireOnce('add_payment_info', () => trackAddPaymentInfo(purchasedItems, form.paymentMethod));
-
-    let redirecting = false;
-    try {
-      setIsPlacing(true);
-      const res = await ordersApi.place({
-        shippingAddress: {
-          fullName: form.fullName,
-          phone: form.phone,
-          address: form.address,
-          city: form.city,
-          state: form.state,
-          postalCode: form.postalCode,
-          country: form.country,
-        },
-        notes: form.notes,
-        paymentMethod: form.paymentMethod,
-        isEmi: isEmi,
-        emiTenureMonths: isEmi ? emiTenure : undefined,
-        emiBank: isEmi ? emiBank : undefined,
-        customer: {
-          fullName: form.fullName,
-          email: form.email,
-          phone: form.phone,
-        },
-        items: items.map(item => ({
-          productId: item.productId,
-          quantity: item.quantity,
-        })),
-        ...identifiers,
-        packages: packages.map(pkg => ({
-          packageId: pkg.packageId,
-          quantity: pkg.quantity,
-        })),
-        services: service ? [{ serviceId: service.id, quantity: service.isPerUnit ? serviceUnits : 1 }] : [],
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (placing) return;
+    const missing = Object.keys(errors);
+    if (missing.length > 0) {
+      setShowErrors(true);
+      trackCheckoutError(`missing_${missing[0]}`);
+      // Wait for the messages to appear, then go to the first one.
+      requestAnimationFrame(() => {
+        const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        first?.focus({ preventScroll: true });
       });
+      return;
+    }
+    if (unavailable.length > 0) {
+      toast.error(t.removeUnavailable);
+      return;
+    }
 
-      const orderNumber = res.data?.orderNumber;
-      // Lets the confirmation page open this order's invoice, guest checkouts included.
-      if (orderNumber && res.data?.invoiceToken) {
-        try {
-          sessionStorage.setItem('et_invoice_access', JSON.stringify({ orderNumber, token: res.data.invoiceToken }));
-        } catch {}
-      }
-      const purchase = {
-        transactionId: orderNumber || `ET-${res.data?.orderId}`,
-        items: purchasedItems,
-        value: purchaseValue,
-        paymentMethod: form.paymentMethod,
+    const ga4Items = items.map(i => itemFromCartItem(i));
+    fireOnce('add_payment_info', () => trackAddPaymentInfo(ga4Items, method));
+    const isEmi = method === 'emi';
+    const purchaseFor = (orderNumber: string) => ({
+      purchase: {
+        transactionId: orderNumber, items: ga4Items, value: totalAmount, shipping: deliveryCharge ?? 0,
+        paymentMethod: method, isEmi, emiTenureMonths: emi.months, emiBank: emi.bank, city: district,
+      },
+      reviewItems: items.map(i => ({ productId: i.productId, name: i.productName, image: i.imageUrl || '' })),
+    });
+    const remember = (orderNumber: string, token?: string) => {
+      placedOrder.current = orderNumber;
+      forgetLead();
+      if (token) saveOrderAccess({ orderNumber, token });
+    };
+
+    setPlacing(true); // stays on while the browser leaves this page
+    try {
+      const { data } = await ordersApi.place({
+        ...lines,
+        ...adIdentifiers(),
+        shippingAddress: {
+          fullName: form.fullName.trim(), phone: phone!, address: form.address.trim(),
+          city: district, state: '', postalCode: '', country: 'Bangladesh',
+        },
+        customer: { fullName: form.fullName.trim(), phone: phone!, email: user?.email ?? '' },
+        notes: form.notes.trim(),
+        paymentMethod: method,
         isEmi,
-        emiTenureMonths: emiTenure,
-        emiBank,
-        city: form.city,
-      };
-      const reviewItems = items.map(i => ({
-        productId: i.productId,
-        name: i.productName,
-        image: i.imageUrl || '',
-      }));
+        emiTenureMonths: isEmi ? emi.months : undefined,
+        emiBank: isEmi ? emi.bank : undefined,
+        deliveryArea: deliveryCharge !== null ? form.deliveryArea ?? undefined : undefined,
+        expectedTotal: totalAmount,
+        leadId: loadLeadId() ?? undefined,
+      });
+      const orderNumber = data.orderNumber || `ET-${data.orderId}`;
+      remember(orderNumber, data.invoiceToken);
 
-      // Online payment: hand off to SSLCommerz. Cart and purchase tracking wait until the
-      // API has validated the payment and redirected back to /checkout/success?paid=1.
-      if (res.data?.gatewayUrl) {
-        try {
-          sessionStorage.setItem('et_pending_purchase', JSON.stringify({ purchase, reviewItems }));
-        } catch {}
-        redirecting = true; // keep the button disabled while the browser leaves
-        window.location.href = res.data.gatewayUrl;
+      // Online payment: the cart and purchase tracking wait until the API has confirmed the payment
+      // and sent the buyer back to /checkout/success?paid=1.
+      if (data.gatewayUrl) {
+        savePendingPurchase(purchaseFor(orderNumber));
+        window.location.href = data.gatewayUrl;
         return;
       }
-
-      trackPurchase(purchase);
-      if (form.paymentMethod.toLowerCase() === 'cod' && res.data?.orderId) {
-        trackMetaPurchase({
-          orderId: res.data.orderId,
-          items: purchasedItems,
-          value: purchaseValue,
-        });
-      }
-
-      if (reviewItems.length > 0) {
-        try {
-          sessionStorage.setItem('et_last_order_items', JSON.stringify(reviewItems));
-        } catch {}
-      }
-
+      finishPurchase(purchaseFor(orderNumber), data.orderId);
+      router.push(`/checkout/success?orderNumber=${encodeURIComponent(orderNumber)}`);
       clearCart();
-      toast.success('Order placed successfully!');
-      router.push(orderNumber ? `/checkout/success?orderNumber=${encodeURIComponent(orderNumber)}` : '/checkout/success');
     } catch (err) {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      toast.error(message || 'Unable to place order. Please try again.');
-      trackCheckoutError('order_api_failed');
-    } finally {
-      if (!redirecting) setIsPlacing(false);
+      const problem = (err as OrderError).response?.data;
+      trackCheckoutError(problem?.code ?? 'order_api_failed');
+      if (problem?.orderNumber && problem.invoiceToken) {
+        // The order is saved but the payment page did not open: offer to pay again.
+        remember(problem.orderNumber, problem.invoiceToken);
+        savePendingPurchase(purchaseFor(problem.orderNumber));
+        router.push(payAgainUrl(problem.orderNumber, 'failed'));
+        return;
+      }
+      if (problem?.code === 'price_changed') {
+        toast.error(t.pricesUpdated);
+        checkPrices(false);
+      } else if (problem?.unavailable) {
+        setUnavailable(problem.unavailable);
+        toast.error(t.removeUnavailable);
+      } else {
+        toast.error(problem?.message || t.failed);
+      }
+      setPlacing(false);
     }
   };
 
-  if (serviceLoading) {
-    return <div className={styles.checkoutPage}><div className="container"><h1 className={styles.pageTitle}>Loading service…</h1></div></div>;
+  if (!mounted || serviceLoading) {
+    return (
+      <div className={styles.page}>
+        <div className="container"><h1>{t.title}</h1><div className={styles.message}><Spinner size={28} /></div></div>
+      </div>
+    );
   }
 
-  if ((Boolean(serviceIdParam) && !service) || (items.length === 0 && packages.length === 0 && !service)) {
+  if (!placing && ((serviceRequested && !service) || !hasLines)) {
     return (
-      <div className={styles.checkoutPage}>
-        <div className="container">
-          <div className={styles.emptyState}>
-            <h2>{serviceIdParam ? 'Service unavailable' : 'No items in cart'}</h2>
-            <p className="text-muted">{serviceIdParam ? 'This service may have been removed or is no longer available.' : 'Add some products before checking out.'}</p>
-            <Link href={serviceIdParam ? '/services' : '/products'} className="btn btn-primary">{serviceIdParam ? 'Browse Services' : 'Browse Products'}</Link>
-          </div>
+      <div className={styles.page}>
+        <div className={`container ${styles.message}`}>
+          <h1>{serviceRequested ? t.serviceGone : t.empty}</h1>
+          {!serviceRequested && <p className="text-muted">{t.emptyBody}</p>}
+          <Link href={serviceRequested ? '/services' : '/products'} className="btn btn-primary">{serviceRequested ? t.browseServices : t.browse}</Link>
         </div>
       </div>
     );
   }
 
+  const taka = (amount: number) => formatTaka(amount, locale);
+  const isGone = (kind: UnavailableLine['kind'], id: number) => unavailable.some(u => u.kind === kind && u.id === id);
+  const summaryLines = [
+    ...packages.map(p => ({
+      key: `package-${p.packageId}`, name: p.name, image: p.imageUrl, icon: Package, quantity: p.quantity,
+      total: p.packagePrice * p.quantity, gone: isGone('package', p.packageId), remove: () => removePackage(p.packageId),
+    })),
+    ...items.map(i => ({
+      key: `product-${i.productId}`, name: i.productName, image: i.imageUrl, icon: Zap, quantity: i.quantity,
+      total: (i.discountPrice ?? i.price) * i.quantity, gone: isGone('product', i.productId), remove: () => removeItem(i.productId),
+    })),
+    ...(service ? [{
+      key: 'service', name: service.name, image: service.images[0], icon: Zap, quantity: units,
+      total: service.price * units, gone: isGone('service', service.id), remove: null,
+    }] : []),
+  ];
+  const areas = [
+    { value: 'InsideDhaka', label: areaText.insideDhaka, charge: rates?.insideDhaka, days: 5 },
+    { value: 'OutsideDhaka', label: areaText.outsideDhaka, charge: rates?.outsideDhaka, days: 10 },
+  ] as const;
+
   return (
-    <div className={styles.checkoutPage}>
+    <div className={styles.page} data-buy-bar>
       <div className="container">
-        <h1 className={styles.pageTitle}>Checkout</h1>
+        <h1>{t.title}</h1>
+        <form ref={formRef} className={styles.layout} onSubmit={handleSubmit} noValidate>
+          <div className={styles.main}>
+            <section className={styles.card}>
+              <h2>{t.details}</h2>
+              <div className={styles.fields}>
+                {restored && (
+                  <div className={styles.saved}>
+                    <span>{t.saved}</span>
+                    <button type="button" className={styles.textButton} onClick={clearDetails}>{t.clear}</button>
+                  </div>
+                )}
 
-        {/* Progress Steps */}
-        <div className={styles.progress}>
-          {STEPS.map((s, i) => (
-            <div key={s} className={`${styles.progressStep} ${stepIndex >= i + 1 ? styles.stepActive : ''} ${stepIndex > i + 1 ? styles.stepDone : ''}`}>
-              <div className={styles.stepCircle}>{stepIndex > i + 1 ? <Check size={14} /> : i + 1}</div>
-              <span>{STEP_LABELS[s]}</span>
-              {i < 2 && <div className={styles.stepLine} />}
-            </div>
-          ))}
-        </div>
+                <div className={styles.field}>
+                  <label htmlFor="phone">{t.phone}</label>
+                  <input id="phone" className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX"
+                    value={form.phone} onChange={e => set({ phone: e.target.value })} {...describe('phone')} />
+                  {errorText('phone')}
+                  <span className={styles.hint}>{t.notice} <Link href="/privacy" target="_blank">{t.privacy}</Link></span>
+                </div>
 
-        <div className={styles.layout}>
-          {/* Form Area */}
-          <div className={styles.formArea}>
-            {step === 'shipping' && (
-              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className={styles.formCard}>
-                <h3><MapPin size={18} /> Shipping Address</h3>
-                <div className={styles.formGrid}>
-                  <div className={styles.formGroup}>
-                    <label>Full Name *</label>
-                    <input className="input" value={form.fullName} onChange={e => updateField('fullName', e.target.value)} placeholder="Enter your full name" />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label>Email</label>
-                    <input className="input" type="email" value={form.email} onChange={e => updateField('email', e.target.value)} placeholder="your@email.com" />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label>Phone *</label>
-                    <input className="input" value={form.phone} onChange={e => updateField('phone', e.target.value)} placeholder="+880 1XXXXXXXXX" />
-                  </div>
-                  <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                    <label>Address *</label>
-                    <input className="input" value={form.address} onChange={e => updateField('address', e.target.value)} placeholder="Street address, apartment, suite, etc." />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label>City *</label>
-                    <input className="input" value={form.city} onChange={e => updateField('city', e.target.value)} placeholder="Dhaka" />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label>State / Division</label>
-                    <input className="input" value={form.state} onChange={e => updateField('state', e.target.value)} placeholder="Dhaka Division" />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label>Postal Code</label>
-                    <input className="input" value={form.postalCode} onChange={e => updateField('postalCode', e.target.value)} placeholder="1200" />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label>Country</label>
-                    <input className="input" value={form.country} disabled />
-                  </div>
-                  <div className={`${styles.formGroup} ${styles.fullWidth}`}>
-                    <label>Notes (optional)</label>
-                    <textarea className="input" value={form.notes} onChange={e => updateField('notes', e.target.value)} rows={3} placeholder="Any special delivery instructions..." />
-                  </div>
+                <div className={styles.field}>
+                  <label htmlFor="fullName">{t.name}</label>
+                  <input id="fullName" className="input" autoComplete="name"
+                    value={form.fullName} onChange={e => set({ fullName: e.target.value })} {...describe('fullName')} />
+                  {errorText('fullName')}
                 </div>
-                <div className={styles.stepBtns}>
-                  <button className="btn btn-primary btn-lg"
-                    onClick={() => goToStep('review')} disabled={!form.fullName || !form.phone || !form.address || !form.city}>
-                    Continue to Review <ChevronRight size={18} />
-                  </button>
-                </div>
-              </motion.div>
-            )}
 
-            {step === 'review' && (
-              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className={styles.formCard}>
-                <h3><Truck size={18} /> Order Review</h3>
-                <div className={styles.reviewSection}>
-                  <h4>Shipping To:</h4>
-                  <p>{form.fullName}<br />{form.address}<br />{[form.city, [form.state, form.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')}<br />{form.phone}</p>
-                </div>
-                {packages.length > 0 && (
-                  <div className={styles.reviewSection}>
-                    <h4>Packages ({packages.length}):</h4>
-                    {packages.map(pkg => (
-                      <div key={`review-pkg-${pkg.packageId}`} className={styles.reviewItem}>
-                        <div className={styles.reviewItemIcon}>
-                          {pkg.imageUrl ? (
-                            <Image src={getImageUrl(pkg.imageUrl)!} alt={pkg.name} fill sizes="50px" style={{ objectFit: 'cover' }} />
-                          ) : (
-                            <Package size={16} />
-                          )}
+                {needsDelivery && (
+                  <div className={styles.field} role="radiogroup" aria-labelledby="area-label" tabIndex={-1} {...describe('deliveryArea')}>
+                    <span id="area-label" className={styles.legend}>{t.area}</span>
+                    <div className={styles.areas}>
+                      {areas.map(area => (
+                        <div key={area.value} className={`${styles.option} ${form.deliveryArea === area.value ? styles.optionActive : ''}`}>
+                          <label className={styles.optionLabel}>
+                            <input type="radio" name="deliveryArea" value={area.value}
+                              checked={form.deliveryArea === area.value} onChange={() => set({ deliveryArea: area.value })} />
+                            <span>
+                              <strong>{area.label}</strong>
+                              <small>{area.charge !== undefined && `${taka(area.charge)} · `}{areaText.days(area.days)}</small>
+                            </span>
+                          </label>
                         </div>
-                        <span className={styles.reviewItemName}>{pkg.name} <span className="text-muted" style={{ fontSize: '0.75rem' }}>({pkg.items.length} items)</span></span>
-                        <span className={styles.reviewItemQty}>x{pkg.quantity}</span>
-                        <span className={styles.reviewItemPrice}>৳{(pkg.packagePrice * pkg.quantity).toLocaleString()}</span>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                    {errorText('deliveryArea')}
                   </div>
                 )}
-                {service && (
-                  <div className={styles.reviewSection}>
-                    <h4>Services:</h4>
-                    <div className={styles.reviewItem}>
-                      <div className={styles.reviewItemIcon}>
-                        {service.images[0] ? (
-                          <Image src={getImageUrl(service.images[0])!} alt={service.name} fill sizes="50px" style={{ objectFit: 'cover' }} />
-                        ) : <Zap size={16} />}
-                      </div>
-                      <span className={styles.reviewItemName}>{service.name}</span>
-                      <span className={styles.reviewItemQty}>{service.isPerUnit ? `×${serviceUnits} units` : '×1'}</span>
-                      <span className={styles.reviewItemPrice}>৳{serviceTotal.toLocaleString()}</span>
-                    </div>
+
+                {askDistrict && (
+                  <div className={styles.field}>
+                    <label htmlFor="district">{t.district}</label>
+                    <select id="district" className="input" value={form.district} onChange={e => set({ district: e.target.value })} {...describe('district')}>
+                      <option value="">{t.districtChoose}</option>
+                      {DISTRICTS.map(d => <option key={d.en} value={d.en}>{d[locale]}</option>)}
+                    </select>
+                    {errorText('district')}
                   </div>
                 )}
-                <div className={styles.reviewSection}>
-                  <h4>Items ({count()}):</h4>
-                  {items.map(item => (
-                    <div key={item.productId} className={styles.reviewItem}>
-                      <div className={styles.reviewItemIcon}>
-                        {item.imageUrl ? (
-                          <Image src={getImageUrl(item.imageUrl)!} alt={item.productName} fill sizes="50px" style={{ objectFit: 'cover' }} />
-                        ) : (
-                          <Zap size={16} />
-                        )}
-                      </div>
-                      <span className={styles.reviewItemName}>{item.productName}</span>
-                      <span className={styles.reviewItemQty}>x{item.quantity}</span>
-                      <span className={styles.reviewItemPrice}>৳{((item.discountPrice ?? item.price) * item.quantity).toLocaleString()}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className={styles.stepBtns}>
-                  <button className="btn btn-ghost" onClick={() => goToStep('shipping')}>← Back</button>
-                  <button className="btn btn-primary btn-lg" onClick={() => goToStep('payment')}>
-                    Continue to Payment <ChevronRight size={18} />
-                  </button>
-                </div>
-              </motion.div>
-            )}
 
-            {step === 'payment' && (
-              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className={styles.formCard}>
-                <h3><CreditCard size={18} /> Payment Method</h3>
-                <div className={styles.paymentOptions}>
-                  {[
-                    { value: 'cod', label: 'Cash on Delivery', desc: 'Pay with cash when your package arrives' },
-                    { value: 'bkash', label: 'bKash / Mobile Banking', desc: 'Instant bKash, Nagad, Rocket payment' },
-                    { value: 'card', label: 'Credit / Debit Card', desc: 'Visa, Mastercard, AMEX via SSLCommerz' },
-                    { value: 'emi', label: 'Equal Monthly Installment (EMI)', desc: 'Flexible 3 to 36 months zero-cost/low-cost EMI' },
-                  ].map(opt => (
-                    <label key={opt.value} className={`${styles.paymentOption} ${form.paymentMethod === opt.value ? styles.paymentActive : ''}`}>
-                      <input type="radio" name="payment" value={opt.value}
-                        checked={form.paymentMethod === opt.value} onChange={e => updateField('paymentMethod', e.target.value)} />
-                      <div style={{ flex: 1 }}>
-                        <strong>{opt.label}</strong>
-                        <span>{opt.desc}</span>
-                      </div>
-                    </label>
-                  ))}
+                <div className={styles.field}>
+                  <label htmlFor="address">{t.address}</label>
+                  <textarea id="address" className="input" rows={2} autoComplete="street-address" placeholder={t.addressHint}
+                    value={form.address} onChange={e => set({ address: e.target.value })} {...describe('address')} />
+                  {errorText('address')}
                 </div>
 
-                {/* EMI Configuration */}
-                {isEmi && (
-                  <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className={styles.emiDetailsBox}>
-                    <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--color-text)' }}>Configure EMI Plan</div>
-                    <div className={styles.emiGrid}>
-                      <div className={styles.formGroup}>
-                        <label>Select Bank</label>
-                        <select className="input" value={emiBank} onChange={e => setEmiBank(e.target.value)}>
-                          <option value="City Bank">City Bank (Amex / Visa)</option>
-                          <option value="BRAC Bank">BRAC Bank</option>
-                          <option value="Eastern Bank (EBL)">Eastern Bank (EBL)</option>
-                          <option value="Standard Chartered">Standard Chartered</option>
-                          <option value="Mutual Trust Bank (MTB)">Mutual Trust Bank</option>
-                          <option value="Dhaka Bank">Dhaka Bank</option>
-                          <option value="Prime Bank">Prime Bank</option>
-                          <option value="Dutch-Bangla Bank (DBBL)">Dutch-Bangla Bank</option>
-                        </select>
-                      </div>
-
-                      <div className={styles.formGroup}>
-                        <label>EMI Tenure (Months)</label>
-                        <select className="input" value={emiTenure} onChange={e => setEmiTenure(Number(e.target.value))}>
-                          <option value={3}>3 Months</option>
-                          <option value={6}>6 Months</option>
-                          <option value={9}>9 Months</option>
-                          <option value={12}>12 Months (Recommended)</option>
-                          <option value={18}>18 Months</option>
-                          <option value={24}>24 Months</option>
-                          <option value={36}>36 Months</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className={styles.emiCalculated}>
-                      <div>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Estimated Monthly Installment:</div>
-                        <div className={styles.emiAmount}>৳{emiMonthlyAmount.toLocaleString()} / month</div>
-                      </div>
-                      <div style={{ textAlign: 'right', fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-                        Tenure: <strong>{emiTenure} Months</strong><br />
-                        Bank: <strong>{emiBank}</strong>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-
-                {/* Mandatory Compliance 11: Agreement Checkbox */}
-                <div className={styles.agreementBox}>
-                  <input
-                    type="checkbox"
-                    id="checkout-terms-checkbox"
-                    className={styles.agreementCheckbox}
-                    checked={agreedToTerms}
-                    onChange={e => setAgreedToTerms(e.target.checked)}
-                  />
-                  <label htmlFor="checkout-terms-checkbox" className={styles.agreementLabel}>
-                    I have read and agree to EdgeTechBD&apos;s{' '}
-                    <Link href="/terms" target="_blank" className={styles.agreementLink}>
-                      Terms & Conditions
-                    </Link>
-                    ,{' '}
-                    <Link href="/privacy" target="_blank" className={styles.agreementLink}>
-                      Privacy Policy
-                    </Link>
-                    , and{' '}
-                    <Link href="/refund-policy" target="_blank" className={styles.agreementLink}>
-                      Return & Refund Policy
-                    </Link>
-                    .
-                  </label>
+                <div className={styles.field}>
+                  <label htmlFor="notes">{t.note}</label>
+                  <input id="notes" className="input" value={form.notes} onChange={e => set({ notes: e.target.value })} />
                 </div>
-
-                <div className={styles.stepBtns}>
-                  <button className="btn btn-ghost" onClick={() => goToStep('review')}>← Back</button>
-                  <button
-                    className="btn btn-primary btn-lg"
-                    onClick={handlePlaceOrder}
-                    disabled={isPlacing || !agreedToTerms}
-                    style={{ opacity: !agreedToTerms ? 0.6 : 1 }}
-                  >
-                    {isPlacing ? <><Spinner size={16} /> Placing Order...</> : `Place Order — ৳${totalAmount.toLocaleString()}`}
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </div>
-
-          {/* Order Summary Sidebar */}
-          <div className={styles.sidebar}>
-            <div className={styles.summaryCard}>
-              <h3>Order Summary</h3>
-              <div className="divider" style={{ margin: '14px 0' }} />
-              <div className={styles.summaryRow}><span>Subtotal</span><span>৳{subtotal.toLocaleString()}</span></div>
-              <div className={styles.summaryRow}><span>Delivery charge</span><span>Confirmed by phone</span></div>
-              {codCharge > 0 && (
-                <div className={styles.summaryRow}><span>Cash on delivery charge (1%)</span><span>৳{codCharge.toLocaleString()}</span></div>
-              )}
-              {isEmi && (
-                <div className={styles.summaryRow}>
-                  <span>EMI Plan</span>
-                  <span style={{ color: 'var(--color-primary)', fontWeight: 600 }}>৳{emiMonthlyAmount.toLocaleString()}/mo ({emiTenure}m)</span>
-                </div>
-              )}
-              <div className="divider" style={{ margin: '14px 0' }} />
-              <div className={`${styles.summaryRow} ${styles.totalRow}`}><span>Total before delivery</span><span>৳{totalAmount.toLocaleString()}</span></div>
-
-              {/* Delivery Timeline Card */}
-              <div className={styles.deliveryTimelineCard}>
-                <div><strong>Standard Delivery Timeline:</strong></div>
-                <div>• Inside Dhaka: <strong>5 working days</strong></div>
-                <div>• Outside Dhaka: <strong>10 working days</strong></div>
-                <div style={{ marginTop: 4 }}>• <strong>7 to 10 Days</strong> Return Guarantee</div>
               </div>
+            </section>
 
-              <div className={styles.trust}><ShieldCheck size={14} /> Secure 256-bit SSL Encryption</div>
-            </div>
+            <section className={styles.card}>
+              <h2>{t.payment}</h2>
+              <PaymentMethods value={method} onChange={setMethod} emi={emi} onEmiChange={setEmi} total={totalAmount} />
+            </section>
           </div>
-        </div>
+
+          <section className={`${styles.card} ${styles.summary}`}>
+            <div className={styles.summaryHead}>
+              <h2>{t.summary}</h2>
+              {needsDelivery && <Link href="/cart">{t.editCart}</Link>}
+            </div>
+            <ul className={styles.lines}>
+              {summaryLines.map(line => (
+                <li key={line.key} className={styles.line}>
+                  <span className={styles.lineImage}>
+                    {line.image
+                      ? <Image src={getImageUrl(line.image)!} alt="" fill sizes="48px" style={{ objectFit: 'cover' }} />
+                      : <line.icon size={18} aria-hidden />}
+                  </span>
+                  <span className={styles.lineName}>
+                    {line.name}
+                    {line.gone ? (
+                      <span className={styles.lineGone}>
+                        {t.unavailable}
+                        {line.remove && <button type="button" className={styles.textButton} onClick={line.remove}>{t.remove}</button>}
+                      </span>
+                    ) : <small>{t.quantity(line.quantity)}</small>}
+                  </span>
+                  <span className={styles.linePrice}>{taka(line.total)}</span>
+                </li>
+              ))}
+            </ul>
+
+            <dl className={styles.totals}>
+              <div><dt>{t.subtotal}</dt><dd>{taka(goodsTotal)}</dd></div>
+              {needsDelivery && (
+                <div><dt>{t.delivery}</dt><dd>{deliveryCharge !== null ? taka(deliveryCharge) : rates ? t.chooseArea : t.byPhone}</dd></div>
+              )}
+              {codCharge > 0 && <div><dt>{t.codCharge}</dt><dd>{taka(codCharge)}</dd></div>}
+              <div className={styles.grand}><dt>{deliveryCharge !== null ? t.total : t.totalBeforeDelivery}</dt><dd>{taka(totalAmount)}</dd></div>
+            </dl>
+
+            <label className={styles.agree}>
+              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} {...describe('terms')} />
+              <span>
+                {t.agree.before}<Link href="/terms" target="_blank">{t.agree.terms}</Link>
+                {t.agree.middle}<Link href="/privacy" target="_blank">{t.agree.privacy}</Link>
+                {t.agree.and}<Link href="/refund-policy" target="_blank">{t.agree.refund}</Link>{t.agree.after}
+              </span>
+            </label>
+            {errorText('terms')}
+
+            <button type="submit" className={styles.placeBtn} disabled={placing}>
+              {placing ? <><Spinner size={16} /> {t.placing}</> : method === 'cod' ? t.place(taka(totalAmount)) : t.pay(taka(totalAmount))}
+            </button>
+          </section>
+        </form>
       </div>
     </div>
   );
@@ -549,8 +465,8 @@ function CheckoutContent() {
 
 export default function CheckoutPage() {
   return (
-    <Suspense fallback={<div className={styles.checkoutPage}><div className="container"><h1 className={styles.pageTitle}>Checkout</h1></div></div>}>
-      <CheckoutContent />
+    <Suspense fallback={null}>
+      <Checkout />
     </Suspense>
   );
 }

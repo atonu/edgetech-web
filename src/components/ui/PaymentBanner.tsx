@@ -1,9 +1,12 @@
+'use client';
+import { useTr } from '@/i18n/LocaleProvider';
 import React from 'react';
 import Image from 'next/image';
 import { ShieldCheck, Lock, CreditCard, Truck } from 'lucide-react';
 import styles from './PaymentBanner.module.css';
 
 export default function PaymentBanner() {
+  const tr = useTr();
   const paymentMethods = [
     { name: 'SSLCommerz', isGateway: true, icon: Lock },
     { name: 'Cash on Delivery', isGateway: false, icon: Truck },
@@ -14,7 +17,7 @@ export default function PaymentBanner() {
     <div className={styles.paymentBannerContainer}>
       <div className={styles.bannerTitle}>
         <ShieldCheck size={16} color="var(--primary)" />
-        100% Secure & Verified Payment Options
+        {tr('Secure payment options')}
       </div>
 
       <div className={styles.methodsGrid}>
@@ -24,14 +27,14 @@ export default function PaymentBanner() {
             className={`${styles.methodBadge} ${m.isGateway ? styles.gatewayBadge : ''}`}
           >
             <m.icon size={13} />
-            <span>{m.name}</span>
+            <span>{tr(m.name)}</span>
           </div>
         ))}
       </div>
 
       <div className={styles.securityNote}>
         <Lock style={{ marginTop: 'px' }} size={12} />
-        All online card and mobile banking transactions are encrypted via 256-bit SSL certified payment gateways.
+        {tr('Online card and mobile banking payments are encrypted by certified payment gateways.')}
       </div>
 
       <div className={styles.gatewayImages}>

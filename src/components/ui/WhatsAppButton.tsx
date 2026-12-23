@@ -1,31 +1,28 @@
 'use client';
-import React from 'react';
 import Image from 'next/image';
+import { usePathname } from '@/i18n/navigation';
+import { useTr } from '@/i18n/LocaleProvider';
+import { useWhatsAppUrl } from '@/store/useWhatsAppStore';
 import styles from './WhatsAppButton.module.css';
 
+/** Floating button for tablets and computers. Phones have WhatsApp in the bottom menu. */
 export default function WhatsAppButton() {
-  const whatsappUrl = 'https://wa.me/8801329661250?text=Hello%20EdgeTechBD%2C%20I%20would%20like%20to%20inquire%20about%20your%20products';
-
+  const tr = useTr();
+  const url = useWhatsAppUrl();
+  const pathname = usePathname();
+  if (pathname.startsWith('/admin')) return null; // it would cover the admin's own buttons
   return (
     <a
-      href={whatsappUrl}
+      href={url}
       target="_blank"
       rel="noopener noreferrer"
       className={styles.floatingBtn}
-      data-hide-with-buy-bar
-      aria-label="Chat with EdgeTechBD on WhatsApp"
-      title="Chat on WhatsApp (+880 1329-661250)"
+      aria-label={tr('Chat with EdgeTechBD on WhatsApp')}
+      title={tr('Chat with EdgeTechBD on WhatsApp')}
     >
       <div className={styles.pulseRing} />
       <div className={styles.imageWrap}>
-        <Image
-          src="/wa.png"
-          alt="WhatsApp"
-          width={58}
-          height={58}
-          className={styles.waImage}
-          priority
-        />
+        <Image src="/wa.png" alt="" width={58} height={58} className={styles.waImage} />
       </div>
     </a>
   );

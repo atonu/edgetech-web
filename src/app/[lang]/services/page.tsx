@@ -5,12 +5,16 @@ import Image from 'next/image';
 import { useRouter } from '@/i18n/navigation';
 import { ArrowRight, Minus, Phone, Plus, Wrench } from 'lucide-react';
 import { ServiceItemDto, servicesApi } from '@/lib/api';
+import { useLocale, useTr } from '@/i18n/LocaleProvider';
+import { formatTaka } from '@/lib/money';
 import { getImageUrl } from '@/lib/imageUrl';
 import { Spinner } from '@/components/ui/Spinner';
 import styles from './services.module.css';
 
 export default function ServicesPage() {
+  const tr = useTr();
   const router = useRouter();
+  const locale = useLocale();
   const [services, setServices] = useState<ServiceItemDto[]>([]);
   const [units, setUnits] = useState<Record<number, number>>({});
   const [unitDrafts, setUnitDrafts] = useState<Record<number, string>>({});
@@ -41,17 +45,17 @@ export default function ServicesPage() {
     <main className={styles.page}>
       <div className="container">
         <div className={styles.heading}>
-          <span className="section-label"><Wrench size={14} /> EdgeTechBD Services</span>
-          <h1>Services built around <span className="gradient-text">your needs</span></h1>
-          <p>Expert support and installation services from the EdgeTechBD team.</p>
+          <span className="section-label"><Wrench size={14} /> {tr('EdgeTechBD services')}</span>
+          <h1>{tr('Services')}</h1>
+          <p>{tr('Installation and support from our own team.')}</p>
         </div>
 
         {loading ? (
           <div className={styles.loading}><Spinner size={24} /></div>
         ) : error ? (
-          <div className={styles.empty}>We couldn’t load services. Please refresh to try again.</div>
+          <div className={styles.empty}>{tr('We couldn\'t load services. Please refresh to try again.')}</div>
         ) : services.length === 0 ? (
-          <div className={styles.empty}>There are no services available right now.</div>
+          <div className={styles.empty}>{tr('There are no services available right now.')}</div>
         ) : (
           <div className={styles.list}>
             {services.map(service => {
@@ -75,22 +79,22 @@ export default function ServicesPage() {
                         {(service.description || '').split(/\r?\n/).filter(Boolean).map((paragraph, index) => (
                           <p key={`${service.id}-description-${index}`}>{paragraph}</p>
                         ))}
-                        {!service.description && <p>Contact us to learn more about this service.</p>}
+                        {!service.description && <p>{tr('Contact us to learn more about this service.')}</p>}
                       </div>
                       {service.description && (
                         <button type="button" className={styles.seeMore} onClick={() => toggleDescription(service.id)}>
-                          {isExpanded ? 'See less' : 'See more'}
+                          {isExpanded ? tr('See less') : tr('See more')}
                         </button>
                       )}
                     </div>
                     <div className={styles.footer}>
                       <div className={styles.price}>
-                        <strong>৳{service.price.toLocaleString()}</strong>
-                        <span>{service.isPerUnit ? 'per unit' : 'fixed price'}</span>
+                        <strong>{formatTaka(service.price, locale)}</strong>
+                        <span>{service.isPerUnit ? tr('per unit') : tr('fixed price')}</span>
                       </div>
                       {service.isPerUnit && (
-                        <div className={styles.quantityControl} aria-label={`Units for ${service.name}`}>
-                          <button type="button" onClick={() => setServiceUnits(service.id, quantity - 1)} aria-label="Decrease units"><Minus size={16} /></button>
+                        <div className={styles.quantityControl} aria-label={tr('{name}: quantity', { name: service.name })}>
+                          <button type="button" onClick={() => setServiceUnits(service.id, quantity - 1)} aria-label={tr('Decrease units')}><Minus size={16} /></button>
                           <input
                             type="number"
                             min={1}
@@ -108,14 +112,14 @@ export default function ServicesPage() {
                               const parsed = Number(unitDrafts[service.id]);
                               setServiceUnits(service.id, Number.isFinite(parsed) && parsed > 0 ? parsed : quantity);
                             }}
-                            aria-label="Number of units"
+                            aria-label={tr('Number of units')}
                           />
-                          <button type="button" onClick={() => setServiceUnits(service.id, quantity + 1)} aria-label="Increase units"><Plus size={16} /></button>
-                          <span className={styles.lineTotal}>৳{(service.price * quantity).toLocaleString()}</span>
+                          <button type="button" onClick={() => setServiceUnits(service.id, quantity + 1)} aria-label={tr('Increase units')}><Plus size={16} /></button>
+                          <span className={styles.lineTotal}>{formatTaka(service.price * quantity, locale)}</span>
                         </div>
                       )}
                       <div className={styles.actions}>
-                        <a className={styles.contactButton} href="tel:+8801329661250"><Phone size={16} /> Call for info</a>
+                        <a className={styles.contactButton} href="tel:+8801329661250"><Phone size={16} /> {tr('Call for info')}</a>
                         <button
                           type="button"
                           className={styles.orderButton}
@@ -127,7 +131,7 @@ export default function ServicesPage() {
                             router.push(`/checkout?serviceId=${service.id}&units=${selectedUnits}`);
                           }}
                         >
-                          {service.isPerUnit ? 'Next' : 'Order service'} <ArrowRight size={16} />
+                          {service.isPerUnit ? tr('Next') : tr('Order service')} <ArrowRight size={16} />
                         </button>
                       </div>
                     </div>

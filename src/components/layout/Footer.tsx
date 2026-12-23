@@ -1,4 +1,5 @@
 'use client';
+import { useTr } from '@/i18n/LocaleProvider';
 import Link from '@/i18n/Link';
 import Image from 'next/image';
 import { Mail, Phone, MapPin, MessageCircle, ShieldCheck, Truck, FileCheck } from 'lucide-react';
@@ -33,14 +34,15 @@ const defaultFooterData = {
       id: 'compliance',
       order: 3,
       title: 'Compliance Disclosures',
-      highlightTitle: 'TRAD/DNCC/042819/2023',
-      highlightText: 'Inside Dhaka: 5 Days | Outside Dhaka: 10 Days',
+      highlightTitle: 'TRAD/DNCC/111962/2022',
+      highlightText: 'Inside Dhaka: 3 Days | Outside Dhaka: 7 Days',
       body: '7 to 10 Working Days',
     },
   ],
 };
 
 export default function Footer() {
+  const tr = useTr();
   const { page, updateField } = usePolicyPage('footer', defaultFooterData);
 
   const brandSection = page?.sections?.find((s) => s.id === 'brand' || s.title?.toLowerCase().includes('brand'));
@@ -80,7 +82,7 @@ export default function Footer() {
 
           {/* Quick Links & Policy */}
           <div>
-            <h4 className={styles.colTitle}>Company & Policies</h4>
+            <h4 className={styles.colTitle}>{tr('Company & Policies')}</h4>
             <ul className={styles.links}>
               {[
                 { href: '/about', label: 'About Us & Management' },
@@ -90,14 +92,14 @@ export default function Footer() {
                 { href: '/contact', label: 'Contact Us' },
                 { href: '/support', label: 'Support & Feedback' },
               ].map(l => (
-                <li key={l.href}><Link href={l.href} className={styles.link}>{l.label}</Link></li>
+                <li key={l.href}><Link href={l.href} className={styles.link}>{tr(l.label)}</Link></li>
               ))}
             </ul>
           </div>
 
           {/* Customer Care */}
           <div>
-            <h4 className={styles.colTitle}>Customer Care</h4>
+            <h4 className={styles.colTitle}>{tr('Customer Care')}</h4>
             <ul className={styles.links}>
               {[
                 { href: '/products', label: 'All Products' },
@@ -107,14 +109,14 @@ export default function Footer() {
                 { href: '/account/orders', label: 'EMI & Order Tracking' },
                 { href: '/auth/login', label: 'Customer Login' },
               ].map(c => (
-                <li key={c.href}><Link href={c.href} className={styles.link}>{c.label}</Link></li>
+                <li key={c.href}><Link href={c.href} className={styles.link}>{tr(c.label)}</Link></li>
               ))}
             </ul>
           </div>
 
           {/* Contact & Registered Address */}
           <div>
-            <h4 className={styles.colTitle}>Registered Office</h4>
+            <h4 className={styles.colTitle}>{tr('Registered office')}</h4>
             <ul className={styles.contactList}>
               <li className={styles.contactItem}>
                 <MapPin size={16} />
@@ -145,7 +147,7 @@ export default function Footer() {
               </li>
             </ul>
             <div className={styles.hours}>
-              <p className={styles.hoursTitle}>Business Hours</p>
+              <p className={styles.hoursTitle}>{tr('Business hours')}</p>
               <AdminEditableText
                 as="p"
                 value={officeSection?.subtitle || 'Sat – Thu: 9:00 AM – 8:00 PM (Friday Closed)'}
@@ -160,9 +162,9 @@ export default function Footer() {
         <div className={styles.complianceBar}>
           <div className={styles.tradeLicense}>
             <FileCheck size={16} color="var(--color-primary)" />
-            <span>Trade License No: <strong>
+            <span>{tr('Trade License No:')} <strong>
               <AdminEditableText
-                value={complianceSection?.highlightTitle || 'TRAD/DNCC/042819/2023'}
+                value={complianceSection?.highlightTitle || 'TRAD/DNCC/111962/2022'}
                 onSave={(val) => updateField(`sections/${complianceSectionId}/highlighttitle`, val)}
                 label="Trade License Number"
               />
@@ -171,9 +173,9 @@ export default function Footer() {
 
           <div className={styles.deliveryTime}>
             <Truck size={16} color="var(--color-primary)" />
-            <span>Delivery Time: <span className={styles.deliveryHighlight}>
+            <span>{tr('Delivery Time:')} <span className={styles.deliveryHighlight}>
               <AdminEditableText
-                value={complianceSection?.highlightText || 'Inside Dhaka: 5 Days | Outside Dhaka: 10 Days'}
+                value={complianceSection?.highlightText || 'Inside Dhaka: 3 Days | Outside Dhaka: 7 Days'}
                 onSave={(val) => updateField(`sections/${complianceSectionId}/highlighttext`, val)}
                 label="Delivery Timeline"
               />
@@ -182,7 +184,7 @@ export default function Footer() {
 
           <div className={styles.tradeLicense}>
             <ShieldCheck size={16} color="var(--color-primary)" />
-            <span>Return & Refund Timeline: <strong>
+            <span>{tr('Return & Refund Timeline:')} <strong>
               <AdminEditableText
                 value={complianceSection?.body || '7 to 10 Working Days'}
                 onSave={(val) => updateField(`sections/${complianceSectionId}/body`, val)}
@@ -197,14 +199,14 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div className={styles.bottom}>
-          <p>© {new Date().getFullYear()} EdgeTech Solutions. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} EdgeTech Solutions. {tr('All rights reserved.')}</p>
           <div className={styles.bottomLinks}>
-            <Link href="/about">About Us</Link>
-            <Link href="/terms">Terms & Conditions</Link>
-            <Link href="/privacy">Privacy Policy</Link>
-            <Link href="/refund-policy">Return & Refund Policy</Link>
-            <Link href="/contact">Contact Us</Link>
-            <Link href="/support">Support & Feedback</Link>
+            <Link href="/about">{tr('About Us')}</Link>
+            <Link href="/terms">{tr('Terms & Conditions')}</Link>
+            <Link href="/privacy">{tr('Privacy Policy')}</Link>
+            <Link href="/refund-policy">{tr('Return & Refund Policy')}</Link>
+            <Link href="/contact">{tr('Contact Us')}</Link>
+            <Link href="/support">{tr('Support & Feedback')}</Link>
           </div>
         </div>
       </div>

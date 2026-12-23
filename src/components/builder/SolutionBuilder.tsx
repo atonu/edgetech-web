@@ -1,4 +1,5 @@
 'use client';
+import { useTr } from '@/i18n/LocaleProvider';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
@@ -52,6 +53,7 @@ interface SolutionBuilderProps {
 // Shared device-selection grid + product-picker modal used by both the storefront
 // "Build Your Solution" page and the admin package editor.
 export default function SolutionBuilder({ productsByBase, loading, selectedProducts, onSelect, onClear, onAdd }: SolutionBuilderProps) {
+  const tr = useTr();
   const [activeSlot, setActiveSlot] = useState<string | null>(null);
   const [slotSearch, setSlotSearch] = useState('');
   const [activeSubcategory, setActiveSubcategory] = useState('');
@@ -164,7 +166,7 @@ export default function SolutionBuilder({ productsByBase, loading, selectedProdu
           return (
             <div key={section.key} className={styles.sectionRow}>
               <div className={styles.sectionHeaderCol}>
-                <span className={styles.sectionRowLabel}>{section.label}</span>
+                <span className={styles.sectionRowLabel}>{tr(section.label)}</span>
               </div>
               <div className={styles.sectionCardsCol}>
                 {filledProducts.map(({ product, count, keys }, cardIdx) => (
@@ -175,9 +177,9 @@ export default function SolutionBuilder({ productsByBase, loading, selectedProdu
                       <div className={styles.slotIcon} style={{ background: `${section.color}15`, color: section.color }}>
                         <section.icon size={18} />
                       </div>
-                      <span className={styles.slotLabel}>{count > 1 ? `${section.label} (${count})` : section.label}</span>
-                      <div className={styles.quantityControl} role="group" aria-label={`${product.name} quantity`}>
-                        <button type="button" className={styles.quantityButton} aria-label={`Remove one ${product.name}`} onClick={() => {
+                      <span className={styles.slotLabel}>{count > 1 ? `${tr(section.label)} (${count})` : tr(section.label)}</span>
+                      <div className={styles.quantityControl} role="group" aria-label={tr('{name}: quantity', { name: product.name })}>
+                        <button type="button" className={styles.quantityButton} aria-label={tr('Decrease units')} onClick={() => {
                           const key = `${section.key}-${product.id}`;
                           const timer = quantityTimers.current.get(key);
                           if (timer) clearTimeout(timer);
@@ -198,7 +200,7 @@ export default function SolutionBuilder({ productsByBase, loading, selectedProdu
                           min="1"
                           step="1"
                           className={styles.quantityInput}
-                          aria-label={`${product.name} quantity`}
+                          aria-label={tr('{name}: quantity', { name: product.name })}
                           value={quantityDrafts[`${section.key}-${product.id}`] ?? count}
                           onFocus={() => setQuantityDrafts(drafts => ({ ...drafts, [`${section.key}-${product.id}`]: String(count) }))}
                           onChange={event => {
@@ -232,7 +234,7 @@ export default function SolutionBuilder({ productsByBase, loading, selectedProdu
                             });
                           }}
                         />
-                        <button type="button" className={styles.quantityButton} aria-label={`Add one ${product.name}`} onClick={() => {
+                        <button type="button" className={styles.quantityButton} aria-label={tr('Increase units')} onClick={() => {
                           const key = `${section.key}-${product.id}`;
                           const timer = quantityTimers.current.get(key);
                           if (timer) clearTimeout(timer);
@@ -252,14 +254,14 @@ export default function SolutionBuilder({ productsByBase, loading, selectedProdu
                     </div>
                     <div className={styles.selectedProduct}>
                       <span className={styles.selectedName}>{product.name}</span>
-                      <span className={styles.selectedCount}>Total {count} selected</span>
+                      <span className={styles.selectedCount}>{tr('{count} selected', { count })}</span>
                       <span className={styles.selectedPrice}>৳{((product.discountPrice ?? product.price) * count).toLocaleString()}</span>
                       <span className={styles.selectedBrand}>{product.brandName}</span>
                     </div>
                   </motion.div>
                 ))}
 
-                <motion.button type="button" key={`add-${section.key}`} className={styles.addCard}
+                <motion.button type="button" key={`add-${section.key}`} className={styles.addCard} aria-label={tr('Choose: {name}', { name: tr(section.label) })}
                   onClick={() => {
                     const newUniqueId = Math.random().toString(36).substring(2, 9);
                     setActiveSlot(`${section.key}_${newUniqueId}`);
@@ -284,22 +286,22 @@ export default function SolutionBuilder({ productsByBase, loading, selectedProdu
               <motion.div className={styles.modal} initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
                 transition={{ type: 'tween', duration: 0.2, ease: 'easeOut' }} onClick={e => e.stopPropagation()}>
                 <div className={styles.modalHeader}>
-                  <h3>Select {activeSlotDef?.label}</h3>
-                  <button type="button" className={styles.modalClose} onClick={closeModal}><X size={20} /></button>
+                  <h3>{tr('Choose: {name}', { name: tr(activeSlotDef?.label ?? '') })}</h3>
+                  <button type="button" className={styles.modalClose} aria-label={tr('Close')} onClick={closeModal}><X size={20} /></button>
                 </div>
                 <div className={styles.modalSearch}>
                   <Search size={16} />
-                  <input type="text" placeholder={`Search ${activeSlotDef?.label} products...`}
+                  <input type="text" placeholder={tr('Search products...')}
                     value={slotSearch} onChange={e => setSlotSearch(e.target.value)} autoFocus />
                 </div>
                 {showSubcategoryFilter && subcategoryOptions.length > 0 && (
-                  <div className={styles.subcategoryFilters} aria-label="Filter by subcategory">
+                  <div className={styles.subcategoryFilters} aria-label={tr('Filter by subcategory')}>
                     <button
                       type="button"
                       className={`${styles.subcategoryChip} ${activeSubcategory === '' ? styles.subcategoryChipActive : ''}`}
                       onClick={() => setActiveSubcategory('')}
                     >
-                      All
+                      {tr('All')}
                     </button>
                     {subcategoryOptions.map(option => (
                       <button
@@ -308,14 +310,14 @@ export default function SolutionBuilder({ productsByBase, loading, selectedProdu
                         className={`${styles.subcategoryChip} ${activeSubcategory === option.slug ? styles.subcategoryChipActive : ''}`}
                         onClick={() => setActiveSubcategory(activeSubcategory === option.slug ? '' : option.slug)}
                       >
-                        {option.name}
+                        {tr(option.name)}
                       </button>
                     ))}
                   </div>
                 )}
                 <div className={styles.modalProducts}>
                   {filteredSlotProducts.length === 0 ? (
-                    <div className={styles.noProducts}>No products found</div>
+                    <div className={styles.noProducts}>{tr('No products found')}</div>
                   ) : (
                     filteredSlotProducts.map(product => {
                       const isSelected = selectedProducts[activeSlot]?.id === product.id;

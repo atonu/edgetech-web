@@ -1,4 +1,5 @@
 'use client';
+import { useTr } from '@/i18n/LocaleProvider';
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from '@/i18n/navigation';
 import Link from '@/i18n/Link';
@@ -12,6 +13,7 @@ import toast from 'react-hot-toast';
 import styles from './auth.module.css';
 
 function LoginForm() {
+  const tr = useTr();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setAuth } = useAuthStore();
@@ -27,11 +29,11 @@ function LoginForm() {
       const res = await authApi.login({ email, password });
       setAuth(res.data.user, res.data.token);
       trackLogin();
-      toast.success('Welcome back!');
+      toast.success(tr('Welcome back!'));
       const returnTo = searchParams.get('returnTo');
       router.push(returnTo ? decodeURIComponent(returnTo) : '/');
     } catch {
-      toast.error('Invalid email or password');
+      toast.error(tr('Wrong email or password'));
     } finally {
       setIsLoading(false);
     }
@@ -40,7 +42,7 @@ function LoginForm() {
   return (
     <form onSubmit={handleSubmit} className={styles.form}>
       <div className={styles.formGroup}>
-        <label>Email Address</label>
+        <label>{tr('Email address')}</label>
         <div className={styles.inputWrap}>
           <Mail size={16} />
           <input type="email" className="input" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required />
@@ -49,11 +51,11 @@ function LoginForm() {
 
       <div className={styles.formGroup}>
         <div className={styles.labelRow}>
-          <label>Password</label>
+          <label>{tr('Password')}</label>
         </div>
         <div className={styles.inputWrap}>
           <Lock size={16} />
-          <input type={showPassword ? 'text' : 'password'} className="input" placeholder="Enter your password" value={password} onChange={e => setPassword(e.target.value)} required />
+          <input type={showPassword ? 'text' : 'password'} className="input" placeholder={tr('Enter your password')} value={password} onChange={e => setPassword(e.target.value)} required />
           <button type="button" className={styles.eyeBtn} onClick={() => setShowPassword(!showPassword)}>
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
@@ -61,13 +63,14 @@ function LoginForm() {
       </div>
 
       <button type="submit" className="btn btn-primary btn-lg w-full" style={{ justifyContent: 'center' }} disabled={isLoading}>
-        {isLoading ? <><Spinner size={16} /> Signing in...</> : <><LogIn size={18} /> Sign In</>}
+        {isLoading ? <><Spinner size={16} /> {tr('Signing in…')}</> : <><LogIn size={18} /> {tr('Sign in')}</>}
       </button>
     </form>
   );
 }
 
 export default function LoginPage() {
+  const tr = useTr();
   return (
     <div className={styles.authPage}>
       <div className={styles.authBg} />
@@ -76,8 +79,8 @@ export default function LoginPage() {
           <div className={styles.authLogo}>
             <Shield size={28} />
           </div>
-          <h1>Welcome Back</h1>
-          <p className="text-muted">Sign in to your EdgeTechBD account</p>
+          <h1>{tr('Welcome back')}</h1>
+          <p className="text-muted">{tr('Sign in to your EdgeTechBD account')}</p>
         </div>
 
         <Suspense fallback={<div className="flex justify-center p-8"><Spinner size={24} /></div>}>
@@ -85,7 +88,7 @@ export default function LoginPage() {
         </Suspense>
 
         <p className={styles.switchText}>
-          Don&apos;t have an account? <Link href="/auth/register">Create one</Link>
+          {tr('No account yet?')} <Link href="/auth/register">{tr('Create account')}</Link>
         </p>
       </motion.div>
     </div>

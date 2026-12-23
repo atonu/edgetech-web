@@ -4,18 +4,20 @@ import Image from 'next/image';
 import Link from '@/i18n/Link';
 import { useRouter } from '@/i18n/navigation';
 import { ShoppingCart, Star, ChevronRight, Minus, Plus, Zap, ShieldCheck, Truck, RefreshCw, Check, Phone } from 'lucide-react';
-import { useLocale, useT } from '@/i18n/LocaleProvider';
+import { useLocale, useT, useTr } from '@/i18n/LocaleProvider';
 import { localizePath } from '@/i18n/config';
+import { useWhatsAppMessage } from '@/store/useWhatsAppStore';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
-import { ProductDto, ProductListDto, ReviewDto, productsApi, PolicyPageDto, reviewsApi, productAvailability } from '@/lib/api';
+import { DeliveryRates, ProductDto, ProductListDto, ReviewDto, productsApi, PolicyPageDto, reviewsApi, productAvailability } from '@/lib/api';
 import ProductCard from '@/components/products/ProductCard';
 import ProductBannerSection from '@/components/products/ProductBannerSection';
 import { Skeleton } from '@/components/ui/Skeleton';
 import RichTextContent from '@/components/ui/RichTextContent';
 import { getImageUrl } from '@/lib/imageUrl';
+import { useDeliveryRates } from '@/hooks/useDeliveryRates';
 import { formatTaka } from '@/lib/money';
-import { WHATSAPP_NUMBER, absoluteUrl, productPath } from '@/lib/seo';
+import { absoluteUrl, productPath } from '@/lib/seo';
 import { productWarranty } from '@/lib/warranty';
 import { trackViewItem } from '@/lib/gtm';
 import toast from 'react-hot-toast';
@@ -36,9 +38,13 @@ interface Props {
   initial: ProductDto | null;
   initialRelated: ProductListDto[];
   notices: PolicyPageDto | null;
+  initialRates: DeliveryRates | null;
 }
 
-export default function ProductDetail({ slug, initial, initialRelated, notices }: Props) {
+export default function ProductDetail({ slug, initial, initialRelated, notices, initialRates }: Props) {
+  const tr = useTr();
+  const loadedRates = useDeliveryRates();
+  const rates = loadedRates ?? initialRates;
   const router = useRouter();
   const locale = useLocale();
   const messages = useT();
@@ -135,7 +141,7 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
         rating: reviewRating,
         comment: reviewComment.trim() || undefined,
       });
-      toast.success('Thank you! Your review has been submitted.');
+      toast.success(tr('Thank you! Your review has been submitted.'));
       setReviewComment('');
       setProduct(prev => prev ? { ...prev, averageRating: res.data.averageRating, reviewCount: res.data.reviewCount } : null);
       setReviews(prev => {
@@ -143,11 +149,16 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
         return [res.data.review, ...filtered];
       });
     } catch {
-      toast.error('Failed to submit review. Please try again.');
+      toast.error(tr('Failed to submit review. Please try again.'));
     } finally {
       setSubmittingReview(false);
     }
   };
+
+  const priceText = effectivePrice > 0 ? formatTaka(effectivePrice, locale) : messages.callForPrice;
+  const whatsAppUrl = useWhatsAppMessage(
+    product && t.whatsAppText(product.name, priceText, absoluteUrl(localizePath(productPath(product.slug), locale))),
+  );
 
   if (notFound) {
     return (
@@ -184,10 +195,6 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
   }
 
   const warranty = productWarranty(product);
-  const priceText = effectivePrice > 0 ? formatTaka(effectivePrice, locale) : messages.callForPrice;
-  const whatsAppUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-    t.whatsAppText(product.name, priceText, absoluteUrl(localizePath(productPath(product.slug), locale))),
-  )}`;
 
   return (
     <div className={`${styles.detailPage} ${styles.hasBuyBar}`}>
@@ -198,7 +205,7 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
           <ChevronRight size={12} />
           <Link href="/products">{messages.nav.products}</Link>
           <ChevronRight size={12} />
-          <Link href={`/products?category=${product.categorySlug}`}>{product.categoryName}</Link>
+          <Link href={`/products?category=${product.categorySlug}`}>{tr(product.categoryName)}</Link>
           <ChevronRight size={12} />
           <span>{product.name}</span>
         </nav>
@@ -213,7 +220,7 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
               ) : (
                 <div className={styles.imagePlaceholder}>
                   <Zap size={64} />
-                  <span>Product Image</span>
+                  <span>{tr('Product image')}</span>
                 </div>
               )}
               {discount && <span className={`badge badge-success ${styles.discountBadge}`}>-{discount}%</span>}
@@ -287,10 +294,10 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
             <div className={styles.delivery}>
               <h2 className={styles.deliveryTitle}><Truck size={17} aria-hidden /> {t.delivery}</h2>
               <dl>
-                <div><dt>{t.insideDhaka}</dt><dd>{t.days(5)}</dd></div>
-                <div><dt>{t.outsideDhaka}</dt><dd>{t.days(10)}</dd></div>
+                <div><dt>{t.insideDhaka}</dt><dd>{rates && `${formatTaka(rates.insideDhaka, locale)} · `}{t.days(3)}</dd></div>
+                <div><dt>{t.outsideDhaka}</dt><dd>{rates && `${formatTaka(rates.outsideDhaka, locale)} · `}{t.days(7)}</dd></div>
               </dl>
-              <p>{t.chargeByPhone}</p>
+              <p>{rates ? t.chargePerOrder : t.chargeByPhone}</p>
               <p><RefreshCw size={14} aria-hidden /> {t.returns}</p>
             </div>
 
@@ -298,7 +305,7 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
 
             <p className={styles.productMeta}>
               <Link href={`/products?brand=${product.brandSlug}`}>{product.brandName}</Link>
-              <Link href={`/products?category=${product.categorySlug}`}>{product.categoryName}</Link>
+              <Link href={`/products?category=${product.categorySlug}`}>{tr(product.categoryName)}</Link>
               {product.sku && <span>SKU: {product.sku}</span>}
             </p>
           </div>
@@ -355,17 +362,17 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
                         ))}
                       </div>
                       <div className={styles.summaryCount}>
-                        Based on {product.reviewCount} {product.reviewCount === 1 ? 'review' : 'reviews'}
+                        {t.reviews(product.reviewCount)}
                       </div>
                     </div>
                   </div>
 
-                  {/* Submit Review Form / Prompt */}
+                  {/* Submit review Form / Prompt */}
                   {isAuthenticated ? (
                     <form onSubmit={handleSubmitReview} className={styles.reviewFormCard}>
-                      <h3 className={styles.formTitle}>Leave a Review</h3>
+                      <h3 className={styles.formTitle}>{tr('Write a review')}</h3>
                       <div className={styles.ratingPicker}>
-                        <label className={styles.ratingPickerLabel}>Your Rating:</label>
+                        <label className={styles.ratingPickerLabel}>{tr('Your rating:')}</label>
                         <div className={styles.interactiveStars}>
                           {Array.from({ length: 5 }).map((_, i) => {
                             const starValue = i + 1;
@@ -378,21 +385,21 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
                                 onMouseEnter={() => setHoverRating(starValue)}
                                 onMouseLeave={() => setHoverRating(null)}
                                 onClick={() => setReviewRating(starValue)}
-                                title={`${starValue} Stars`}
+                                aria-label={tr(RATING_LABELS[starValue])}
                               >
                                 <Star size={24} fill={active ? 'currentColor' : 'none'} />
                               </button>
                             );
                           })}
                           <span className={styles.ratingTextBadge}>
-                            {RATING_LABELS[hoverRating ?? reviewRating]}
+                            {tr(RATING_LABELS[hoverRating ?? reviewRating])}
                           </span>
                         </div>
                       </div>
 
                       <textarea
                         className={styles.reviewTextarea}
-                        placeholder="Write your thoughts, experience, or feedback about this product..."
+                        placeholder={tr('What did you think of this product?')}
                         value={reviewComment}
                         onChange={e => setReviewComment(e.target.value)}
                         rows={3}
@@ -403,17 +410,17 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
                         className={styles.reviewSubmitBtn}
                         disabled={submittingReview}
                       >
-                        {submittingReview ? 'Submitting...' : 'Submit Review'}
+                        {submittingReview ? tr('Submitting…') : tr('Submit review')}
                       </button>
                     </form>
                   ) : (
                     <div className={styles.loginPromptCard}>
-                      <p>You must be signed in to rate and review this product.</p>
+                      <p>{tr('Sign in to rate this product.')}</p>
                       <Link
                         href={`/auth/login?returnTo=${encodeURIComponent(`/products/${product.slug}`)}`}
                         className="btn btn-primary btn-sm"
                       >
-                        Sign In to Leave a Review
+                        {tr('Sign in')}
                       </Link>
                     </div>
                   )}
@@ -422,7 +429,7 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
                   <div className={styles.reviewsList}>
                     {loadingReviews ? (
                       <p className="text-muted" style={{ textAlign: 'center', padding: '20px 0' }}>
-                        Loading customer reviews...
+                        {tr('Loading reviews…')}
                       </p>
                     ) : reviews.length > 0 ? (
                       reviews.map(r => (
@@ -458,7 +465,7 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
                       ))
                     ) : (
                       <div className={styles.emptyReviews}>
-                        No reviews yet. Be the first to share your rating and review for this product!
+                        {tr('No reviews yet. Be the first to review this product.')}
                       </div>
                     )}
                   </div>
@@ -483,7 +490,7 @@ export default function ProductDetail({ slug, initial, initialRelated, notices }
         </section>}
       </div>
 
-      {/* Phone only. data-buy-bar hides the site's bottom bar and floating WhatsApp button (globals.css). */}
+      {/* Phone only. data-buy-bar hides the site's bottom menu (globals.css). */}
       <div className={styles.buyBar} data-buy-bar>
         <a href={whatsAppUrl} target="_blank" rel="noopener noreferrer" className={styles.buyBarIcon}>
           <Image src="/wa.png" alt="" width={24} height={24} /><span>WhatsApp</span>

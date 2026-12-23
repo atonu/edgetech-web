@@ -3,10 +3,10 @@ import Image from 'next/image';
 import Link from '@/i18n/Link';
 import { ShoppingCart, Zap, Package as PackageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { PackageDto } from '@/lib/api';
+import { PackageDto, packageCanOrder } from '@/lib/api';
 import { getImageUrl } from '@/lib/imageUrl';
 import { aggregatePackageItems } from '@/lib/packageItems';
-import { useLocale } from '@/i18n/LocaleProvider';
+import { useLocale, useTr } from '@/i18n/LocaleProvider';
 import { formatTaka } from '@/lib/money';
 import { useCartStore } from '@/store/useCartStore';
 import styles from './PackageShowcaseCard.module.css';
@@ -14,6 +14,7 @@ import styles from './PackageShowcaseCard.module.css';
 interface Props { pkg: PackageDto; maxItems?: number; }
 
 export default function PackageShowcaseCard({ pkg, maxItems = 3 }: Props) {
+  const tr = useTr();
   const locale = useLocale();
   const { addPackage } = useCartStore();
 
@@ -25,7 +26,7 @@ export default function PackageShowcaseCard({ pkg, maxItems = 3 }: Props) {
 
   const handleAdd = () => {
     addPackage(pkg, 1);
-    toast.success(`${pkg.name} added to cart!`);
+    toast.success(tr('{name} added to cart', { name: pkg.name }));
   };
 
   return (
@@ -36,8 +37,8 @@ export default function PackageShowcaseCard({ pkg, maxItems = 3 }: Props) {
         ) : (
           <div className={styles.imagePlaceholder}><PackageIcon size={48} /></div>
         )}
-        <span className={styles.packageTag}><PackageIcon size={12} /> Package</span>
-        {savings > 0 && <span className={styles.saveBadge}>Save {savingsPct}%</span>}
+        <span className={styles.packageTag}><PackageIcon size={12} /> {tr('Package')}</span>
+        {savings > 0 && <span className={styles.saveBadge}>{tr('Save {percent}%', { percent: savingsPct })}</span>}
       </Link>
 
       <div className={styles.body}>
@@ -58,7 +59,7 @@ export default function PackageShowcaseCard({ pkg, maxItems = 3 }: Props) {
               {item.quantity > 1 && <span className={styles.itemQty}>×{item.quantity}</span>}
             </div>
           ))}
-          {remaining > 0 && <span className={styles.moreItems}>+{remaining} more item{remaining === 1 ? '' : 's'}</span>}
+          {remaining > 0 && <span className={styles.moreItems}>{tr('+{count} more', { count: remaining })}</span>}
         </div>
 
         <div className={styles.priceRow}>
@@ -68,10 +69,10 @@ export default function PackageShowcaseCard({ pkg, maxItems = 3 }: Props) {
 
         <div className={styles.footer}>
           <Link href={`/packages/${pkg.id}`} className={styles.detailsLink}>
-            View package details
+            {tr('View package details')}
           </Link>
-          <button className={`btn btn-primary w-full ${styles.addButton}`} onClick={handleAdd}>
-            <ShoppingCart size={18} /> Add Package to Cart
+          <button className={`btn btn-primary w-full ${styles.addButton}`} onClick={handleAdd} disabled={!packageCanOrder(pkg)}>
+            {packageCanOrder(pkg) ? <><ShoppingCart size={18} /> {tr('Add package to cart')}</> : tr('Out of stock')}
           </button>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import JsonLd from '@/components/JsonLd';
-import type { PagedResult, PolicyPageDto, ProductDto, ProductListDto } from '@/lib/api';
+import type { DeliveryRates, PagedResult, PolicyPageDto, ProductDto, ProductListDto } from '@/lib/api';
 import { breadcrumbJsonLd, pageMetadata, productJsonLd, productPath, toLocale } from '@/lib/seo';
 import { fetchApi } from '@/lib/server/fetchApi';
 import ProductDetail from './ProductDetail';
@@ -39,9 +39,10 @@ export default async function Page({ params }: Props) {
   const { data: product, missing } = await loadProduct(slug);
   if (missing) notFound();
 
-  const [related, notices] = await Promise.all([
+  const [related, notices, rates] = await Promise.all([
     product ? fetchApi<PagedResult<ProductListDto>>(`/products?category=${encodeURIComponent(product.categorySlug)}&pageSize=6`) : null,
     fetchApi<PolicyPageDto>('/policy-pages/product-banner'),
+    fetchApi<DeliveryRates>('/delivery-rates'),
   ]);
 
   return (
@@ -58,6 +59,7 @@ export default async function Page({ params }: Props) {
         initial={product}
         initialRelated={related?.data?.items ?? []}
         notices={notices.data}
+        initialRates={rates.data}
       />
     </>
   );
