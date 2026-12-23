@@ -55,8 +55,10 @@ import {
   TH,
 } from '@/components/ui/shadcn';
 import { Skeleton } from '@/components/ui/Skeleton';
+import OrderCard, { formatOrderNumber } from '@/components/orders/OrderCard';
 import OrderDetailPanel from '@/components/orders/OrderDetailPanel';
 import ShowInvoiceButton from '@/components/invoice/ShowInvoiceButton';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { usePageWithReset } from '@/hooks/usePageWithReset';
 import { useStockStore } from '@/store/useStockStore';
 import type { PanelKey } from './sections';
@@ -81,6 +83,7 @@ function paginateClient<T>(items: T[], page: number, pageSize: number) {
 
 /** The form and list of one admin section. AdminShell checks access and draws the menu. */
 export default function AdminPanel({ section: tab }: { section: PanelKey }) {
+  const orderCards = useMediaQuery('(max-width: 1200px)'); // the orders table needs about 940px beside the menu
   const reloadStock = useStockStore(state => state.load); // alert count in the side menu
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -1364,7 +1367,7 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                         <tr><TD colSpan={9}>No products found.</TD></tr>
                       ) : productTable.items.map(p => (
                         <tr key={p.id}>
-                          <TD>
+                          <TD card="media">
                             {p.primaryImageUrl ? (
                               // eslint-disable-next-line @next/next/no-img-element -- tiny admin table thumbnail, not worth next/image config here
                               <img src={p.primaryImageUrl} alt="" className={styles.thumbnail} />
@@ -1372,13 +1375,13 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                               <div className={styles.thumbnailPlaceholder} />
                             )}
                           </TD>
-                          <TD>{p.id}</TD><TD>{p.name}</TD><TD>{p.categoryName}</TD><TD>{p.brandName}</TD>
-                          <TD>{(p.discountPrice ?? p.price).toLocaleString()}</TD><TD>{p.stock}</TD>
-                          <TD>{(() => {
+                          <TD label="ID">{p.id}</TD><TD card="title">{p.name}</TD><TD label="Category">{p.categoryName}</TD><TD label="Brand">{p.brandName}</TD>
+                          <TD label="Price">৳{(p.discountPrice ?? p.price).toLocaleString()}</TD><TD label="Stock">{p.stock}</TD>
+                          <TD label="Availability">{(() => {
                             const a = productAvailability(p);
                             return <Badge variant={a === 'InStock' ? 'success' : a === 'OutOfStock' ? 'destructive' : 'warning'}>{AVAILABILITY_LABELS[a]}</Badge>;
                           })()}</TD>
-                          <TD>
+                          <TD card="menu">
                             <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
                               <span
                                 role="button"
@@ -1507,7 +1510,7 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                         <tr><TD colSpan={4}>No categories found.</TD></tr>
                       ) : categoryTableResult.pageItems.map(c => (
                         <tr key={c.id}>
-                          <TD>{c.id}</TD><TD>{c.name}</TD><TD><Badge variant={c.isActive ? 'success' : 'secondary'}>{c.isActive ? 'Active' : 'Inactive'}</Badge></TD>
+                          <TD label="ID">{c.id}</TD><TD card="title">{c.name}</TD><TD label="Status"><Badge variant={c.isActive ? 'success' : 'secondary'}>{c.isActive ? 'Active' : 'Inactive'}</Badge></TD>
                           <TD>
                             <div className={styles.actions}>
                               <Button size="sm" variant="outline" onClick={() => editCategory(c)}>Edit</Button>
@@ -1572,9 +1575,9 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                         <tr><TD colSpan={4}>No brands found.</TD></tr>
                       ) : brandTableResult.pageItems.map(b => (
                         <tr key={b.id}>
-                          <TD>{b.id}</TD>
-                          <TD>{b.name}</TD>
-                          <TD><Badge variant={b.isActive ? 'success' : 'secondary'}>{b.isActive ? 'Active' : 'Inactive'}</Badge></TD>
+                          <TD label="ID">{b.id}</TD>
+                          <TD card="title">{b.name}</TD>
+                          <TD label="Status"><Badge variant={b.isActive ? 'success' : 'secondary'}>{b.isActive ? 'Active' : 'Inactive'}</Badge></TD>
                           <TD>
                             <div className={styles.actions}>
                               <Button size="sm" variant="outline" onClick={() => editBrand(b)}>Edit</Button>
@@ -1697,8 +1700,8 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                         <tr><TD colSpan={7}>No services found.</TD></tr>
                       ) : serviceTableResult.pageItems.map(s => (
                         <tr key={s.id}>
-                          <TD>{s.id}</TD>
-                          <TD>
+                          <TD label="ID">{s.id}</TD>
+                          <TD label="Order">
                             <Input
                               aria-label={`Display order for ${s.name}`}
                               type="number"
@@ -1713,9 +1716,9 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                               style={{ width: 82 }}
                             />
                           </TD>
-                          <TD>{s.name}</TD><TD>৳{s.price.toLocaleString()}{s.isPerUnit ? ' / unit' : ''}</TD><TD>{s.shortDescription || s.description}</TD>
-                          <TD><Badge variant={s.isActive ? 'success' : 'secondary'}>{s.isActive ? 'Active' : 'Inactive'}</Badge></TD>
-                          <TD>
+                          <TD card="title">{s.name}</TD><TD label="Price">৳{s.price.toLocaleString()}{s.isPerUnit ? ' / unit' : ''}</TD><TD label="Description">{s.shortDescription || s.description}</TD>
+                          <TD label="Status"><Badge variant={s.isActive ? 'success' : 'secondary'}>{s.isActive ? 'Active' : 'Inactive'}</Badge></TD>
+                          <TD card="menu">
                             <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
                               <button
                                 type="button"
@@ -1848,7 +1851,7 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                         <tr><TD colSpan={5}>No groups found.</TD></tr>
                       ) : groupTableResult.pageItems.map(g => (
                         <tr key={g.id}>
-                          <TD>{g.id}</TD><TD><Badge variant="secondary">{g.key}</Badge></TD><TD>{g.name}</TD><TD>{g.productIds.join(', ')}</TD>
+                          <TD label="ID">{g.id}</TD><TD label="Key"><Badge variant="secondary">{g.key}</Badge></TD><TD card="title">{g.name}</TD><TD label="Products">{g.productIds.join(', ')}</TD>
                           <TD>
                             <div className={styles.actions}>
                               <Button size="sm" variant="outline" onClick={() => editGroup(g)}>Edit</Button>
@@ -1916,10 +1919,10 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                         <tr><TD colSpan={5}>No users found.</TD></tr>
                       ) : userTable.items.map(u => (
                         <tr key={u.id}>
-                          <TD>{u.id.slice(0, 8)}…</TD>
-                          <TD>{u.email}</TD>
-                          <TD>{u.firstName} {u.lastName}</TD>
-                          <TD><Badge variant={u.role === 'Admin' ? 'default' : 'secondary'}>{u.role}</Badge></TD>
+                          <TD label="ID">{u.id.slice(0, 8)}…</TD>
+                          <TD label="Email">{u.email}</TD>
+                          <TD card="title">{u.firstName} {u.lastName}</TD>
+                          <TD label="Role"><Badge variant={u.role === 'Admin' ? 'default' : 'secondary'}>{u.role}</Badge></TD>
                           <TD>
                             <div className={styles.actions}>
                               <Button size="sm" variant="outline" onClick={() => editUser(u)}>Edit</Button>
@@ -1952,20 +1955,32 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                   <Search size={15} />
                   <Input placeholder="Search orders by ID, customer name, email, or phone…" value={orderSearch} onChange={e => setOrderSearch(e.target.value)} />
                 </div>
-                <TableWrap>
-                  <Table>
-                    <thead><tr><TH>Order #</TH><TH>Customer</TH><TH>Shipping Address</TH><TH>Total</TH><TH>Status</TH><TH>Notes</TH><TH>Actions</TH></tr></thead>
-                    <tbody>
-                      {orderTableLoading ? (
-                        <SkeletonRows cols={7} />
-                      ) : orderTable.items.length === 0 ? (
-                        <tr><TD colSpan={7}>No orders found.</TD></tr>
-                      ) : orderTable.items.map(o => (
-                        <OrderRow key={o.id} order={o} saving={busy === `save-order-${o.id}`} onSave={updateOrder} />
-                      ))}
-                    </tbody>
-                  </Table>
-                </TableWrap>
+                {orderCards ? (
+                  orderTableLoading ? <Skeleton width="100%" height="180px" />
+                    : orderTable.items.length === 0 ? <p className={styles.muted}>No orders found.</p>
+                    : (
+                      <ul className={styles.orderCards}>
+                        {orderTable.items.map(o => (
+                          <AdminOrder key={o.id} card order={o} saving={busy === `save-order-${o.id}`} onSave={updateOrder} />
+                        ))}
+                      </ul>
+                    )
+                ) : (
+                  <TableWrap>
+                    <Table>
+                      <thead><tr><TH>Order #</TH><TH>Customer</TH><TH>Shipping Address</TH><TH>Total</TH><TH>Status</TH><TH>Notes</TH><TH>Actions</TH></tr></thead>
+                      <tbody>
+                        {orderTableLoading ? (
+                          <SkeletonRows cols={7} />
+                        ) : orderTable.items.length === 0 ? (
+                          <tr><TD colSpan={7}>No orders found.</TD></tr>
+                        ) : orderTable.items.map(o => (
+                          <AdminOrder key={o.id} order={o} saving={busy === `save-order-${o.id}`} onSave={updateOrder} />
+                        ))}
+                      </tbody>
+                    </Table>
+                  </TableWrap>
+                )}
                 <AdminPagination
                   page={orderTablePage}
                   totalPages={orderTable.totalPages}
@@ -2032,7 +2047,7 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                         const createdDate = f.createdAt ? new Date(f.createdAt) : null;
                         return (
                           <tr key={f.id}>
-                            <TD>
+                            <TD card="title">
                               <div className={styles.orderNumBadge}>#FB-{String(f.id).padStart(5, '0')}</div>
                               {createdDate && (
                                 <div className={styles.muted} style={{ fontSize: '0.75rem', marginTop: 4 }}>
@@ -2040,15 +2055,15 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                                 </div>
                               )}
                             </TD>
-                            <TD>
+                            <TD label="From">
                               <strong>{f.name || 'Anonymous'}</strong>
                               {f.email && <div className={styles.muted}>{f.email}</div>}
                               {f.phone && <div className={styles.muted}>{f.phone}</div>}
                             </TD>
-                            <TD>
+                            <TD label="Category">
                               <Badge variant="secondary">{f.category || 'General'}</Badge>
                             </TD>
-                            <TD>
+                            <TD label="Rating">
                               {f.rating ? (
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#eab308', fontWeight: 600, fontSize: '0.85rem' }}>
                                   <Star size={14} fill="#eab308" color="#eab308" /> {f.rating}/5
@@ -2057,13 +2072,13 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                                 <span className={styles.muted} style={{ fontSize: '0.78rem' }}>—</span>
                               )}
                             </TD>
-                            <TD>
+                            <TD label="Subject">
                               <div style={{ fontWeight: 600, color: 'var(--foreground)', marginBottom: 2 }}>{f.subject}</div>
-                              <div className={styles.muted} style={{ fontSize: '0.8rem', maxWidth: '300px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              <div className={styles.muted} style={{ fontSize: '0.8rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                                 {f.message}
                               </div>
                             </TD>
-                            <TD>
+                            <TD label="Status">
                               <Badge
                                 variant={
                                   f.status === 'Resolved' ? 'default' :
@@ -2294,11 +2309,14 @@ function SkeletonRows({ rows = 4, cols }: { rows?: number; cols: number }) {
   );
 }
 
-function OrderRow({
+/** One order: a table row on wide screens, the shared order card on small ones. */
+function AdminOrder({
+  card = false,
   order,
   saving,
   onSave,
 }: {
+  card?: boolean;
   order: OrderDto;
   saving: boolean;
   onSave: (id: number, status: string, notes?: string, adminNotes?: string, emiCompletedMonths?: number, emiTenureMonths?: number) => Promise<void>;
@@ -2311,9 +2329,7 @@ function OrderRow({
 
   const isEmi = order.isEmi || order.paymentMethod?.toLowerCase() === 'emi';
 
-  const orderNum = order.orderNumber
-    ? (order.orderNumber.startsWith('#') ? order.orderNumber : `#${order.orderNumber}`)
-    : `#ET-${String(order.id).padStart(6, '0')}`;
+  const orderNum = formatOrderNumber(order);
 
   const createdDate = order.createdAt ? new Date(order.createdAt) : null;
 
@@ -2321,6 +2337,75 @@ function OrderRow({
   const orderPackages = order.packages ?? [];
   const orderServices = order.services ?? [];
   const orderLineCount = lineItems.length + orderPackages.length + orderServices.length;
+
+  const statusField = (
+      <>
+        <Select value={status} onChange={e => setStatus(e.target.value)}>
+          {ORDER_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+        </Select>
+        {isEmi && (
+          <div style={{ marginTop: 8 }}>
+            <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', marginBottom: 2 }}>
+              Paid EMIs:
+            </label>
+            <Input
+              type="number"
+              min={0}
+              max={emiTenure}
+              value={emiCompleted}
+              onChange={e => setEmiCompleted(Number(e.target.value))}
+              style={{ width: '80px', padding: '4px 8px', fontSize: '0.8rem' }}
+            />
+          </div>
+        )}
+      </>
+  );
+  const notesField = (
+        <div className={styles.notesContainer}>
+          {order.notes && (
+            <div className={styles.customerNoteBox}>
+              <span className={styles.customerNoteLabel}>Customer Note:</span>
+              <span>{order.notes}</span>
+            </div>
+          )}
+          <Textarea
+            rows={2}
+            placeholder="Admin internal notes…"
+            value={adminNotes}
+            onChange={e => setAdminNotes(e.target.value)}
+          />
+        </div>
+  );
+  const saveButton = (
+        <Button
+          size="sm"
+          loading={saving}
+          onClick={() => onSave(order.id, status, order.notes, adminNotes, isEmi ? emiCompleted : undefined, isEmi ? emiTenure : undefined)}
+        >
+          Save
+        </Button>
+  );
+
+  if (card) {
+    const phone = order.customer?.phone || order.shippingAddress?.phone;
+    return (
+      <OrderCard order={order} admin>
+        <div>
+          <strong>{order.customer?.fullName || order.shippingAddress?.fullName}</strong>
+          {phone && <> · <a href={`tel:${phone}`} className={styles.phoneLink}>{phone}</a></>}
+          <div className={styles.muted}>
+            {[order.shippingAddress?.address, order.shippingAddress?.city].filter(Boolean).join(', ') || 'No address'}
+          </div>
+        </div>
+        {order.paymentMethod && (
+          <div><Badge variant={isEmi ? 'default' : 'secondary'}>{order.paymentMethod.toUpperCase()}</Badge>{isEmi && ` ${emiCompleted} of ${emiTenure} paid`}</div>
+        )}
+        {statusField}
+        {notesField}
+        {saveButton}
+      </OrderCard>
+    );
+  }
 
   return (
     <>
@@ -2400,49 +2485,13 @@ function OrderRow({
         )}
       </TD>
       <TD>
-        <Select value={status} onChange={e => setStatus(e.target.value)}>
-          {ORDER_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-        </Select>
-        {isEmi && (
-          <div style={{ marginTop: 8 }}>
-            <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', marginBottom: 2 }}>
-              Paid EMIs:
-            </label>
-            <Input
-              type="number"
-              min={0}
-              max={emiTenure}
-              value={emiCompleted}
-              onChange={e => setEmiCompleted(Number(e.target.value))}
-              style={{ width: '80px', padding: '4px 8px', fontSize: '0.8rem' }}
-            />
-          </div>
-        )}
+        {statusField}
       </TD>
       <TD>
-        <div className={styles.notesContainer}>
-          {order.notes && (
-            <div className={styles.customerNoteBox}>
-              <span className={styles.customerNoteLabel}>Customer Note:</span>
-              <span>{order.notes}</span>
-            </div>
-          )}
-          <Textarea
-            rows={2}
-            placeholder="Admin internal notes…"
-            value={adminNotes}
-            onChange={e => setAdminNotes(e.target.value)}
-          />
-        </div>
+        {notesField}
       </TD>
       <TD>
-        <Button
-          size="sm"
-          loading={saving}
-          onClick={() => onSave(order.id, status, order.notes, adminNotes, isEmi ? emiCompleted : undefined, isEmi ? emiTenure : undefined)}
-        >
-          Save
-        </Button>
+        {saveButton}
         <div style={{ marginTop: 8 }}>
           <ShowInvoiceButton order={order} label="Invoice" />
         </div>

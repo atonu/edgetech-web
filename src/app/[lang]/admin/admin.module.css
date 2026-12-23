@@ -235,6 +235,17 @@
   color: var(--color-primary-dark, #0a8ba2);
 }
 
+.orderCards {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.orderCards .notesContainer { max-width: none; }
+.orderCards button[type='button'], .orderCards select { min-height: 44px; }
+.phoneLink { color: var(--color-primary); }
+
 /* ---------- Expandable order details ---------- */
 
 .orderNumToggle {

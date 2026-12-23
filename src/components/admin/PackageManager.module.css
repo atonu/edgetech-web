@@ -140,6 +140,11 @@
   max-width: 300px;
 }
 
+/* The row is a card here, see .tableWrap in ui/shadcn.module.css. */
+@container (max-width: 779px) {
+  .packageComponents { min-width: 0; width: 100%; }
+}
+
 .packageComponent {
   display: flex;
   align-items: center;

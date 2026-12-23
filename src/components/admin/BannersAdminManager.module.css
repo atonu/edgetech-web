@@ -259,6 +259,8 @@
     flex-direction: column;
     align-items: flex-start;
   }
+  .itemMain { width: 100%; }
+  .itemBody { white-space: normal; }
   .itemActions {
     width: 100%;
     justify-content: flex-end;

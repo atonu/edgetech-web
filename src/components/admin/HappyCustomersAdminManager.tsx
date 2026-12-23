@@ -102,7 +102,7 @@ export default function HappyCustomersAdminManager() {
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(0, 2fr)', gap: 20 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 20 }}>
       <Card>
         <CardHeader>
           <CardTitle>{editingId ? 'Edit customer' : 'Add happy customer'}</CardTitle>

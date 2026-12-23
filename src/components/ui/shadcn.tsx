@@ -132,6 +132,13 @@ export function TH({ className, ...props }: React.ThHTMLAttributes<HTMLTableCell
   return <th className={cn(styles.th, className)} {...props} />;
 }
 
-export function TD({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn(styles.td, className)} {...props} />;
+interface TDProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
+  /** Shown beside the value when the row is a card (small screens, where the header row is hidden). */
+  label?: string;
+  /** Place in the card's first line: picture, name or the three-dot menu. */
+  card?: 'media' | 'title' | 'menu';
+}
+
+export function TD({ className, label, card, ...props }: TDProps) {
+  return <td className={cn(styles.td, className)} data-label={label} data-card={card} {...props} />;
 }

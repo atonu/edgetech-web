@@ -9,26 +9,10 @@ import { useLocale, useTr } from '@/i18n/LocaleProvider';
 import { formatTaka } from '@/lib/money';
 import { useAuthStore } from '@/store/useAuthStore';
 import { Skeleton } from '@/components/ui/Skeleton';
+import OrderCard, { formatOrderNumber, orderStatusText, summarizeLines } from '@/components/orders/OrderCard';
 import OrderDetailPanel from '@/components/orders/OrderDetailPanel';
 import ShowInvoiceButton from '@/components/invoice/ShowInvoiceButton';
 import styles from '../account.module.css';
-
-const orderStatusText: Record<string, string> = { InProgress: 'In progress' };
-
-function formatOrderNumber(order: OrderDto) {
-  return order.orderNumber
-    ? (order.orderNumber.startsWith('#') ? order.orderNumber : `#${order.orderNumber}`)
-    : `#ET-${String(order.id).padStart(6, '0')}`;
-}
-
-function summarizeLines(order: OrderDto, tr: ReturnType<typeof useTr>) {
-  const plural = (count: number, word: string) => tr(count === 1 ? `{count} ${word}` : `{count} ${word}s`, { count });
-  return [
-    order.items?.length ? plural(order.items.length, 'item') : null,
-    order.packages?.length ? plural(order.packages.length, 'package') : null,
-    order.services?.length ? plural(order.services.length, 'service') : null,
-  ].filter(Boolean).join(', ') || '—';
-}
 
 function PaymentCell({ order }: { order: OrderDto }) {
   const tr = useTr();
@@ -182,7 +166,7 @@ export default function AccountOrdersPage() {
                               </button>
                             </td>
                             <td>{new Date(order.createdAt).toLocaleDateString(locale === 'bn' ? 'bn-BD' : 'en-GB')}</td>
-                            <td><span className={styles.badge}>{tr(orderStatusText[order.status] ?? order.status)}</span></td>
+                            <td><span className={styles.badge}>{tr(orderStatusText(order.status))}</span></td>
                             <td><PaymentCell order={order} /></td>
                             <td><strong>{formatTaka(order.totalAmount, locale)}</strong></td>
                             <td>
@@ -208,38 +192,11 @@ export default function AccountOrdersPage() {
               </div>
 
               <ul className={styles.orderCards}>
-                {orders.map(order => {
-                  const open = expandedId === order.id;
-                  return (
-                    <li key={order.id} className={styles.orderCard}>
-                      <div className={styles.orderCardTop}>
-                        <strong>{formatOrderNumber(order)}</strong>
-                        <span className={styles.badge}>{tr(orderStatusText[order.status] ?? order.status)}</span>
-                      </div>
-                      <div className={styles.orderCardMeta}>
-                        <span>{new Date(order.createdAt).toLocaleDateString(locale === 'bn' ? 'bn-BD' : 'en-GB')}</span>
-                        <strong>{formatTaka(order.totalAmount, locale)}</strong>
-                      </div>
-                      <div className={styles.muted} style={{ fontSize: '0.8rem' }}>{summarizeLines(order, tr)}</div>
-                      <button
-                        type="button"
-                        className={styles.orderCardToggle}
-                        onClick={() => toggle(order.id)}
-                        aria-expanded={open}
-                      >
-                        {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                        {open ? tr('Hide details') : tr('View details')}
-                      </button>
-                      <ShowInvoiceButton order={order} className={`btn btn-outline btn-sm ${styles.orderCardInvoice}`} />
-                      {canPayAgain(order) && <PayAgainLink order={order} />}
-                      {open && (
-                        <div className={styles.orderCardDetail}>
-                          <OrderDetailPanel order={order} showAdminNote={false} showSide={false} />
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
+                {orders.map(order => (
+                  <OrderCard key={order.id} order={order}>
+                    {canPayAgain(order) && <PayAgainLink order={order} />}
+                  </OrderCard>
+                ))}
               </ul>
             </>
           )}

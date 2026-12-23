@@ -156,8 +156,7 @@
 .linkButton:hover { color: var(--color-primary); text-decoration: underline; }
 
 .orderToggle:focus-visible,
-.linkButton:focus-visible,
-.orderCardToggle:focus-visible {
+.linkButton:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: 4px;
@@ -177,56 +176,8 @@
   gap: 0.75rem;
 }
 
-.orderCard {
-  border: 1px solid var(--color-glass-border);
-  border-radius: 10px;
-  padding: 0.85rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.orderCardTop,
-.orderCardMeta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.orderCardMeta { font-size: 0.88rem; }
-
-.orderCardToggle {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 0.2rem;
-  padding: 0.35rem 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--color-primary);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.orderCardInvoice {
-  align-self: stretch;
-  justify-content: center;
-}
-
-.orderCardDetail {
-  margin: 0.25rem -0.85rem -0.85rem;
-  border-top: 1px solid var(--color-glass-border);
-  background: var(--color-surface-2);
-  border-radius: 0 0 10px 10px;
-  overflow: hidden;
-}
-
-/* Phones: cards instead of the table */
-@media (max-width: 640px) {
+/* Cards wherever the table would not fit */
+@media (max-width: 760px) {
   .ordersTable { display: none; }
   .orderCards { display: flex; }
 }

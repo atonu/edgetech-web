@@ -490,8 +490,8 @@ export default function PackageManager() {
                   <tr><TD colSpan={6}>No packages yet. Build one above.</TD></tr>
                 ) : filteredPackages.map(pkg => (
                   <tr key={pkg.id}>
-                    <TD>{pkg.id}</TD>
-                    <TD>
+                    <TD label="ID">{pkg.id}</TD>
+                    <TD card="title">
                       <div className={styles.nameCell}>
                         {pkg.imageUrl ? (
                           <Image src={getImageUrl(pkg.imageUrl)!} alt="" width={40} height={40} className={styles.nameThumb} />
@@ -504,7 +504,7 @@ export default function PackageManager() {
                         </div>
                       </div>
                     </TD>
-                    <TD>
+                    <TD label="Components">
                       <div className={styles.packageComponents}>
                         {aggregatePackageItems(pkg.items).map(item => (
                           <div key={`${pkg.id}-${item.productId}`} className={styles.packageComponent}>
@@ -519,7 +519,7 @@ export default function PackageManager() {
                         ))}
                       </div>
                     </TD>
-                    <TD>
+                    <TD label="Price">
                       <div className={styles.pricePair}>
                         <span className={styles.pkgPrice}>৳{pkg.packagePrice.toLocaleString()}</span>
                         {pkg.regularPrice > pkg.packagePrice && (
@@ -527,13 +527,13 @@ export default function PackageManager() {
                         )}
                       </div>
                     </TD>
-                    <TD>
+                    <TD label="Status">
                       <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
                         <Badge variant={pkg.isActive ? 'success' : 'secondary'}>{pkg.isActive ? 'Active' : 'Hidden'}</Badge>
                         {pkg.isFeatured && <Badge variant="default">Featured</Badge>}
                       </div>
                     </TD>
-                    <TD>
+                    <TD card="menu">
                       <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
                         <span
                           role="button"
