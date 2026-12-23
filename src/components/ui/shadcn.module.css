@@ -261,6 +261,8 @@
     color: var(--color-text-muted);
   }
 
+  .td[data-label] > * { grid-column: 2; } /* a value with several lines stays beside its label */
+
   .td[data-card] { grid-row: 1; }
   .td[data-card='media'] { grid-column: 1; }
   .td[data-card='title'] { grid-column: 1 / 3; font-weight: 600; }
