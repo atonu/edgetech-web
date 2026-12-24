@@ -1,22 +1,27 @@
 'use client';
 import Image from 'next/image';
 import Link from '@/i18n/Link';
+import { useRouter } from '@/i18n/navigation';
 import { ShoppingCart, Zap, Package as PackageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PackageDto, packageCanOrder } from '@/lib/api';
 import { getImageUrl } from '@/lib/imageUrl';
 import { aggregatePackageItems } from '@/lib/packageItems';
-import { useLocale, useTr } from '@/i18n/LocaleProvider';
+import { useLocale, useT, useTr } from '@/i18n/LocaleProvider';
 import { formatTaka } from '@/lib/money';
 import { useCartStore } from '@/store/useCartStore';
 import styles from './PackageShowcaseCard.module.css';
+import cardStyles from './ProductCard.module.css';
 
 interface Props { pkg: PackageDto; maxItems?: number; }
 
 export default function PackageShowcaseCard({ pkg, maxItems = 3 }: Props) {
   const tr = useTr();
+  const t = useT();
+  const router = useRouter();
   const locale = useLocale();
-  const { addPackage } = useCartStore();
+  const { addPackage, orderPackage } = useCartStore();
+  const canOrder = packageCanOrder(pkg);
 
   const savings = pkg.regularPrice - pkg.packagePrice;
   const savingsPct = pkg.regularPrice > 0 ? Math.round((savings / pkg.regularPrice) * 100) : 0;
@@ -27,6 +32,11 @@ export default function PackageShowcaseCard({ pkg, maxItems = 3 }: Props) {
   const handleAdd = () => {
     addPackage(pkg, 1);
     toast.success(tr('{name} added to cart', { name: pkg.name }));
+  };
+
+  const handleOrder = () => {
+    orderPackage(pkg);
+    router.push('/checkout');
   };
 
   return (
@@ -71,9 +81,17 @@ export default function PackageShowcaseCard({ pkg, maxItems = 3 }: Props) {
           <Link href={`/packages/${pkg.id}`} className={styles.detailsLink}>
             {tr('View package details')}
           </Link>
-          <button className={`btn btn-primary w-full ${styles.addButton}`} onClick={handleAdd} disabled={!packageCanOrder(pkg)}>
-            {packageCanOrder(pkg) ? <><ShoppingCart size={18} /> {tr('Add package to cart')}</> : tr('Out of stock')}
-          </button>
+          {/* Same buttons as the product card. */}
+          <div className={styles.actions}>
+            <button type="button" className={cardStyles.orderBtn} onClick={handleOrder} disabled={!canOrder}>
+              {canOrder ? t.order : t.availability.OutOfStock}
+            </button>
+            {canOrder && (
+              <button type="button" className={cardStyles.cartBtn} onClick={handleAdd} aria-label={`${t.addToCart}: ${pkg.name}`} title={t.addToCart}>
+                <ShoppingCart size={26} aria-hidden />
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -186,10 +186,9 @@
   margin-top: auto;
 }
 
-.addButton {
-  min-height: 44px;
-  padding: 10px 14px;
-  font-size: 0.86rem;
+.actions {
+  display: flex;
+  gap: 6px;
 }
 
 @media (max-width: 600px) {
@@ -198,8 +197,4 @@
     gap: 8px;
   }
 
-  .addButton {
-    padding: 9px 12px;
-    font-size: 0.82rem;
-  }
 }

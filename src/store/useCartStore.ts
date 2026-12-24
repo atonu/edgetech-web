@@ -51,8 +51,8 @@ interface CartState {
   removeItem: (productId: number) => void;
   updateQuantity: (productId: number, quantity: number) => void;
   addPackage: (pkg: PackageDto, quantity?: number) => void;
-  /** Same as orderItem, for one package. */
-  orderPackage: (pkg: PackageDto) => void;
+  /** Same as orderItem, for a package. */
+  orderPackage: (pkg: PackageDto, quantity?: number) => void;
   removePackage: (packageId: number) => void;
   updatePackageQuantity: (packageId: number, quantity: number) => void;
   /** Replaces saved prices with today's. Returns true if any changed. */
@@ -135,8 +135,9 @@ export const useCartStore = create<CartState>()(
           }));
         }
       },
-      orderPackage: (pkg) => {
-        if (!get().packages.some(p => p.packageId === pkg.id)) get().addPackage(pkg);
+      orderPackage: (pkg, quantity = 1) => {
+        const inCart = get().packages.find(p => p.packageId === pkg.id)?.quantity ?? 0;
+        if (quantity > inCart) get().addPackage(pkg, quantity - inCart);
       },
       removePackage: (packageId) => set(s => ({ packages: s.packages.filter(p => p.packageId !== packageId) })),
       updatePackageQuantity: (packageId, quantity) => {
