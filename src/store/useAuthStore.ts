@@ -9,6 +9,8 @@ interface AuthState {
   isAuthenticated: boolean;
   isHydrated: boolean;
   setAuth: (user: UserDto, token: string) => void;
+  /** The latest profile from the server, keeping the same sign-in. */
+  setUser: (user: UserDto) => void;
   logout: () => void;
   isAdmin: () => boolean;
   markHydrated: () => void;
@@ -25,6 +27,7 @@ export const useAuthStore = create<AuthState>()(
         if (typeof window !== 'undefined') localStorage.setItem('et_token', token);
         set({ user, token, isAuthenticated: true, isHydrated: true });
       },
+      setUser: (user) => set({ user }),
       logout: () => {
         if (typeof window !== 'undefined') localStorage.removeItem('et_token');
         set({ user: null, token: null, isAuthenticated: false, isHydrated: true });

@@ -11,7 +11,7 @@ import styles from '@/components/checkout/checkout.module.css';
 import { Spinner } from '@/components/ui/Spinner';
 import { useDeliveryRates } from '@/hooks/useDeliveryRates';
 import { adIdentifiers } from '@/lib/adIdentifiers';
-import { DeliveryArea, ServiceItemDto, UnavailableLine, leadsApi, ordersApi, servicesApi } from '@/lib/api';
+import { DeliveryArea, ServiceItemDto, UnavailableLine, UserDto, authApi, leadsApi, ordersApi, servicesApi } from '@/lib/api';
 import { finishPurchase, forgetLead, leadId, loadDetails, loadLeadId, loadPendingPurchase, saveDetails, saveOrderAccess, savePendingPurchase } from '@/lib/checkoutStorage';
 import { DISTRICTS } from '@/lib/districts';
 import { itemFromCartItem, trackAddPaymentInfo, trackAddShippingInfo, trackBeginCheckout, trackCheckoutError } from '@/lib/gtm';
@@ -63,7 +63,7 @@ function Checkout() {
   const t = useT().checkout;
   const areaText = useT().product;
   const { items, packages, total, clearCart, removeItem, removePackage, syncPrices } = useCartStore();
-  const { user } = useAuthStore();
+  const { user, setUser, isHydrated } = useAuthStore();
   const rates = useDeliveryRates();
   const { requested: serviceRequested, loading: serviceLoading, service, units } = useRequestedService();
 
@@ -80,17 +80,33 @@ function Checkout() {
   const formRef = useRef<HTMLFormElement>(null);
 
   // The cart and the saved details are in the browser, so both are only known after the page opens.
+  // Signed in: the form comes from the account's profile, never from details a guest left in this browser.
+  // Waits until the sign-in is read back from the browser, so a signed-in user is never shown a guest's details.
+  const filled = useRef(false);
   useEffect(() => {
-    const saved = loadDetails();
-    if (saved) {
-      setForm(current => ({ ...current, ...saved }));
-      setRestored(true);
-    } else if (user) {
-      setForm(current => ({ ...current, fullName: `${user.firstName} ${user.lastName}`.trim() }));
+    if (!isHydrated || filled.current) return;
+    filled.current = true;
+    const fromProfile = (u: UserDto) => setForm(current => ({
+      ...current,
+      fullName: `${u.firstName} ${u.lastName}`.trim(),
+      phone: u.phone ?? '',
+      district: u.district ?? '',
+      address: u.address ?? '',
+      deliveryArea: u.district ? (u.district === 'Dhaka' ? 'InsideDhaka' : 'OutsideDhaka') : null,
+    }));
+    if (user) {
+      fromProfile(user);
+      authApi.me().then(res => { setUser(res.data); fromProfile(res.data); }).catch(() => {});
+    } else {
+      const saved = loadDetails();
+      if (saved) {
+        setForm(current => ({ ...current, ...saved }));
+        setRestored(true);
+      }
     }
     setMounted(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fill the form once
-  }, []);
+  }, [isHydrated]);
 
   // "Back" from the payment page returns here, either freshly loaded or as it was left. The order exists already,
   // so go on to paying for it instead of placing it twice.
@@ -158,7 +174,8 @@ function Checkout() {
     const timer = setTimeout(() => {
       if (placedOrder.current) return;
       const { phone: typedPhone, fullName, address, district: typedDistrict, deliveryArea } = form;
-      if (typedPhone || fullName || address) saveDetails({ phone: typedPhone, fullName, address, district: typedDistrict, deliveryArea });
+      // Only for guests: a signed-in user's details live on their account, and must not be left for the next guest.
+      if (!user && (typedPhone || fullName || address)) saveDetails({ phone: typedPhone, fullName, address, district: typedDistrict, deliveryArea });
       const id = phone && hasLines ? leadId() : null;
       if (id && phone) {
         leadsApi.save(id, { ...lines, phone, name: fullName, address, district, deliveryArea: deliveryArea ?? undefined }).catch(() => {});

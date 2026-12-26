@@ -12,7 +12,7 @@ import { finishPurchase, loadOrderAccess, loadPendingPurchase, saveOrderAccess, 
 import { formatTaka } from '@/lib/money';
 import { useCartStore } from '@/store/useCartStore';
 
-type Reason = 'failed' | 'cancelled' | 'unverified' | 'pending';
+type Reason = 'failed' | 'cancelled' | 'unverified' | 'pending' | 'cod';
 
 /** Where buyers land when an online payment does not go through. The same order can be paid again or switched to cash. */
 function PayAgain() {
@@ -52,6 +52,7 @@ function PayAgain() {
       if (!active) return;
       setInfo(data);
       if (data?.paymentMethod === 'card' || data?.paymentMethod === 'emi') setMethod(data.paymentMethod);
+      // A cash order's method stays 'cod' until an online payment goes through, so pick an online method here.
       setLoading(false);
     });
     return () => { active = false; };
@@ -109,11 +110,13 @@ function PayAgain() {
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
+  // A cash on delivery order paying online: no cash option, and wording that says the order is safe.
+  const cashOrder = info?.state === 'open' && info.paymentMethod === 'cod';
   const gone = info?.unavailable ?? [];
   const checking = reason === 'unverified';
   const canPay = info?.state === 'open' && !checking && gone.length === 0;
 
-  let body = t.failedBody;
+  let body = cashOrder ? t.cashBody : t.failedBody;
   if (checking) body = t.unverifiedBody;
   else if (gone.length > 0) body = t.unavailable(gone.join(', '));
   else if (!loading && !canPay && info?.state !== 'paid') body = t.closed;
@@ -140,7 +143,7 @@ function PayAgain() {
         {canPay && (
           <section className={styles.card}>
             <h2>{t.howToPay}</h2>
-            <PaymentMethods value={method} onChange={setMethod} emi={emi} onEmiChange={setEmi} total={total} />
+            <PaymentMethods value={method} onChange={setMethod} emi={emi} onEmiChange={setEmi} total={total} hideCash={cashOrder} />
             <ul className={`${styles.lines} ${styles.retryLines}`}>
               {info.lines?.map((line, index) => (
                 <li key={index} className={`${styles.line} ${styles.lineNoImage}`}>

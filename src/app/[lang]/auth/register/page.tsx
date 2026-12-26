@@ -9,6 +9,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { authApi } from '@/lib/api';
 import { trackSignUp } from '@/lib/gtm';
 import { Spinner } from '@/components/ui/Spinner';
+import AddressFields, { EMPTY_ADDRESS } from '@/components/account/AddressFields';
+import { bdMobile } from '@/lib/phone';
 import toast from 'react-hot-toast';
 import styles from '../login/auth.module.css';
 
@@ -17,6 +19,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const { setAuth } = useAuthStore();
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', confirmPassword: '' });
+  const [address, setAddress] = useState(EMPTY_ADDRESS);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -32,9 +35,17 @@ export default function RegisterPage() {
       toast.error(tr('Password must be at least 6 characters'));
       return;
     }
+    const phone = address.phone.trim() ? bdMobile(address.phone) : '';
+    if (phone === null) {
+      toast.error(tr('Enter a valid Bangladeshi mobile number.'));
+      return;
+    }
     setIsLoading(true);
     try {
       const res = await authApi.register({
+        phone: phone || undefined,
+        district: address.district || undefined,
+        address: address.address.trim() || undefined,
         email: form.email.trim(),
         password: form.password,
         firstName: form.firstName.trim(),
@@ -110,6 +121,12 @@ export default function RegisterPage() {
               <input type="password" className="input" placeholder={tr('Enter the password again')} value={form.confirmPassword} onChange={e => updateField('confirmPassword', e.target.value)} required />
             </div>
           </div>
+
+          <fieldset className={styles.optionalGroup}>
+            <legend>{tr('Delivery address (optional)')}</legend>
+            <p className={styles.optionalHint}>{tr('Saved to your account so checkout is filled in for you.')}</p>
+            <AddressFields value={address} onChange={setAddress} groupClassName={styles.formGroup} />
+          </fieldset>
 
           <button type="submit" className="btn btn-primary btn-lg w-full" style={{ justifyContent: 'center' }} disabled={isLoading}>
             {isLoading ? <><Spinner size={16} /> {tr('Creating account…')}</> : <><UserPlus size={18} /> {tr('Create account')}</>}

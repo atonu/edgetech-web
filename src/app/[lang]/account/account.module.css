@@ -128,6 +128,7 @@
 }
 
 .logoutBtn { color: var(--color-error); }
+.logoutRow { display: flex; justify-content: flex-start; margin-top: 1rem; }
 
 /* ---------- My Orders: expandable rows (desktop/tablet) and cards (phone) ---------- */
 
@@ -189,3 +190,13 @@
   .ordersTable { display: none; }
   .orderCards { display: flex; }
 }
+
+/* Profile card: title with the edit button, and the edit form. */
+.cardHead { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
+.cardHead :global(.btn) { gap: 6px; }
+.rowWide { grid-column: 1 / -1; }
+.rowWide .value { overflow-wrap: anywhere; }
+.editForm { display: flex; flex-direction: column; gap: 0.8rem; }
+.editField { display: flex; flex-direction: column; gap: 6px; }
+.editField label { font-size: 0.85rem; font-weight: 600; color: var(--color-text-muted); }
+.editField textarea { resize: vertical; min-height: 64px; }

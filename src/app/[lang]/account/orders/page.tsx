@@ -44,8 +44,14 @@ function PaymentCell({ order }: { order: OrderDto }) {
   );
 }
 
-/** Online orders from the last 7 days whose payment did not go through. The API checks this again. */
+/** Cash on delivery orders not yet delivered or cancelled can be paid online instead. The API checks this again. */
+const isOpenCashOrder = (order: OrderDto) =>
+  order.paymentMethod?.toLowerCase() === 'cod' && order.paymentStatus === 'Pending'
+  && ['Placed', 'Verified', 'InProgress'].includes(order.status);
+
+/** Online orders from the last 7 days whose payment did not go through, and open cash orders. The API checks this again. */
 function canPayAgain(order: OrderDto) {
+  if (isOpenCashOrder(order)) return !!order.orderNumber;
   const online = ['bkash', 'card', 'emi'].includes(order.paymentMethod?.toLowerCase() ?? '');
   const recent = Date.now() - new Date(order.createdAt).getTime() < 7 * 24 * 60 * 60 * 1000;
   const unpaid = order.status === 'Cancelled'
@@ -56,7 +62,7 @@ function canPayAgain(order: OrderDto) {
 
 function PayAgainLink({ order }: { order: OrderDto }) {
   const tr = useTr();
-  const reason = order.status === 'Cancelled' ? 'failed' : 'pending';
+  const reason = isOpenCashOrder(order) ? 'cod' : order.status === 'Cancelled' ? 'failed' : 'pending';
   return (
     <Link
       href={`/checkout/payment-failed?orderNumber=${encodeURIComponent(order.orderNumber!)}&reason=${reason}`}

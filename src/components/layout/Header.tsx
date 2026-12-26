@@ -3,7 +3,7 @@ import Link from '@/i18n/Link';
 import Image from 'next/image';
 import { usePathname } from '@/i18n/navigation';
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { ShoppingCart, Search, Menu, X, User, LogOut, ChevronDown, Package, Shield, Sun, Moon, ArrowRight, Phone, Home, LayoutGrid, MessageCircle, Languages } from 'lucide-react';
+import { ShoppingCart, Search, Menu, X, User, LogOut, ChevronDown, Package, Shield, Sun, Moon, ArrowRight, Phone, Home, LayoutGrid, MessageCircle, Languages, Truck, LogIn } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { categoriesApi, CategoryDto } from '@/lib/api';
@@ -358,7 +358,25 @@ export default function Header() {
                 )}
               </div>
             ) : (
-              <Link href="/auth/login" className={`btn btn-primary btn-sm ${styles.desktopLogin}`}>{t.login}</Link>
+              <div className={styles.userMenu} ref={userMenuRef} onMouseEnter={() => setUserMenuOpen(true)} onMouseLeave={() => setUserMenuOpen(false)}>
+                {/* ponytail: click only opens; mouse-leave or a click outside closes, so hover-then-click never shuts it. */}
+                <button
+                  type="button"
+                  className={`${styles.iconBtn} ${styles.themeBtn}`}
+                  onClick={() => setUserMenuOpen(true)}
+                  aria-label={tr('Account')}
+                  aria-haspopup="menu"
+                  aria-expanded={userMenuOpen}
+                >
+                  <User size={19} />
+                </button>
+                {userMenuOpen && (
+                  <div className={styles.userDropdown}>
+                    <Link href="/track-order" className={styles.dropdownItem} onClick={() => setUserMenuOpen(false)}><Truck size={15} /> {tr('Track order')}</Link>
+                    <Link href="/auth/login" className={styles.dropdownItem} onClick={() => setUserMenuOpen(false)}><LogIn size={15} /> {tr('Log in or register')}</Link>
+                  </div>
+                )}
+              </div>
             )}
 
             {/* Mobile menu toggle */}
@@ -439,23 +457,26 @@ export default function Header() {
                 );
               })}
             </div>
+            <div className={styles.mobileAccountSection}>
+            <Link href="/track-order" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('Track order')}</Link>
             {isAuthenticated ? (
               <>
                 <Link href="/account" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('My account')}</Link>
                 {isAdmin && <Link href="/admin" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('Admin panel')}</Link>}
                 <button type="button" onClick={toggleTheme} className={`${styles.mobileNavLink} ${styles.mobileTheme}`}>
-                  {theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} {theme === 'dark' ? tr('Light mode') : tr('Dark mode')}
+                  {theme === 'dark' ? tr('Light mode') : tr('Dark mode')}
                 </button>
                 <button onClick={() => { logout(); setMenuOpen(false); }} className={styles.mobileNavLink}>{tr('Log out')}</button>
               </>
             ) : (
               <>
                 <button type="button" onClick={toggleTheme} className={`${styles.mobileNavLink} ${styles.mobileTheme}`}>
-                  {theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} {theme === 'dark' ? tr('Light mode') : tr('Dark mode')}
+                  {theme === 'dark' ? tr('Light mode') : tr('Dark mode')}
                 </button>
                 <Link href="/auth/login" className={styles.mobileNavLink} onClick={() => setMenuOpen(false)}>{tr('Log in or register')}</Link>
               </>
             )}
+            </div>
             {BANGLA_PUBLIC && (
               <div className={styles.mobileMenuTools}>
                 <a href={otherLanguageUrl} className={styles.mobileNavLink}><Languages size={18} aria-hidden /> {locale === 'bn' ? 'English' : 'বাংলা'}</a>

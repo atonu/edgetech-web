@@ -317,7 +317,14 @@ export interface UserDto {
   firstName: string;
   lastName: string;
   role: string;
+  /** Optional delivery details, used to fill the checkout. */
+  phone?: string | null;
+  district?: string | null;
+  address?: string | null;
 }
+
+/** Name and delivery details a user can change on My account. */
+export interface ProfileUpdate { firstName: string; lastName: string; phone?: string; district?: string; address?: string }
 
 export interface AuthResponse {
   token: string;
@@ -595,11 +602,12 @@ export const brandsApi = {
 };
 
 export const authApi = {
-  register: (data: { email: string; password: string; firstName: string; lastName: string }) =>
+  register: (data: { email: string; password: string; firstName: string; lastName: string; phone?: string; district?: string; address?: string }) =>
     api.post<AuthResponse>('/auth/register', data),
   login: (data: { email: string; password: string }) =>
     api.post<AuthResponse>('/auth/login', data),
   me: () => api.get<UserDto>('/auth/me'),
+  updateMe: (data: ProfileUpdate) => api.put<UserDto>('/auth/me', data),
 };
 
 export const cartApi = {
@@ -610,7 +618,21 @@ export const cartApi = {
   clear: () => api.delete('/cart'),
 };
 
+/** Public order tracking: only the status and what was ordered. */
+export interface TrackedLine { name: string; imageUrl?: string | null; quantity: number }
+export interface TrackedOrder {
+  orderNumber: string;
+  status: 'Placed' | 'Verified' | 'InProgress' | 'Done' | 'Cancelled';
+  awaitingPayment: boolean;
+  createdAt: string;
+  items: TrackedLine[];
+  packages: (TrackedLine & { items: TrackedLine[] })[];
+  services: TrackedLine[];
+}
+
 export const ordersApi = {
+  /** Anyone can track an order with its number and the phone number given at checkout. */
+  track: (orderNumber: string, phone: string) => api.post<TrackedOrder>('/orders/track', { orderNumber, phone }),
   place: (data: PlaceOrderRequest) => api.post<PlacedOrder>('/orders', data),
   /** Today's prices and availability for a cart. */
   quote: (lines: CartLines) => api.post<CartQuote>('/orders/quote', lines),
@@ -651,7 +673,7 @@ export const adminApi = {
   getUsers: (params?: Record<string, unknown>) => api.get<PagedResult<UserDto>>('/admin/users', { params }),
   createUser: (data: { email: string; password: string; firstName: string; lastName: string; role: string }) =>
     api.post<UserDto>('/admin/users', data),
-  updateUser: (id: string, data: { firstName: string; lastName: string; role: string }) =>
+  updateUser: (id: string, data: { firstName: string; lastName: string; role: string; phone?: string; district?: string; address?: string }) =>
     api.put(`/admin/users/${id}`, data),
   deleteUser: (id: string) => api.delete(`/admin/users/${id}`),
 };

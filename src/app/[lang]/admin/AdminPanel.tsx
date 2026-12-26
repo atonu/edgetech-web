@@ -1,5 +1,6 @@
 'use client';
 
+import { DISTRICTS } from '@/lib/districts';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronRight, Search, Star, Eye, X, MoreVertical } from 'lucide-react';
@@ -284,6 +285,9 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
     firstName: '',
     lastName: '',
     role: 'User',
+    phone: '',
+    district: '',
+    address: '',
   });
 
   // Feedbacks table: server-side search + filters + pagination
@@ -1077,6 +1081,9 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
       firstName: '',
       lastName: '',
       role: 'User',
+      phone: '',
+      district: '',
+      address: '',
     });
   };
 
@@ -1089,6 +1096,9 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
             firstName: userForm.firstName,
             lastName: userForm.lastName,
             role: userForm.role,
+            phone: userForm.phone.trim() || undefined,
+            district: userForm.district || undefined,
+            address: userForm.address.trim() || undefined,
           });
           toast.success('User updated.');
         } else {
@@ -1153,7 +1163,7 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
   };
 
   const editUser = (u: UserDto) => {
-    setUserForm({ id: u.id, email: u.email, password: '', firstName: u.firstName, lastName: u.lastName, role: u.role });
+    setUserForm({ id: u.id, email: u.email, password: '', firstName: u.firstName, lastName: u.lastName, role: u.role, phone: u.phone ?? '', district: u.district ?? '', address: u.address ?? '' });
     scrollToForm();
   };
 
@@ -1894,6 +1904,19 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                       <option value="Admin">Admin</option>
                     </Select>
                   </Field>
+                  {/* The user's own delivery details; the user can also change them on My account. */}
+                  {userForm.id && (
+                    <>
+                      <Field label="Mobile number"><Input type="tel" value={userForm.phone} onChange={e => setUserForm(f => ({ ...f, phone: e.target.value }))} /></Field>
+                      <Field label="District">
+                        <Select value={userForm.district} onChange={e => setUserForm(f => ({ ...f, district: e.target.value }))}>
+                          <option value="">Not set</option>
+                          {DISTRICTS.map(d => <option key={d.en} value={d.en}>{d.en}</option>)}
+                        </Select>
+                      </Field>
+                      <div className={styles.fullWidth}><Label>Address</Label><Textarea rows={2} value={userForm.address} onChange={e => setUserForm(f => ({ ...f, address: e.target.value }))} /></div>
+                    </>
+                  )}
                   <div className={`${styles.actions} ${styles.fullWidth}`}>
                     <Button type="submit" loading={busy === 'save-user'}>Save User</Button>
                     <Button variant="ghost" type="button" onClick={resetUserForm}>Clear</Button>
@@ -1911,17 +1934,19 @@ export default function AdminPanel({ section: tab }: { section: PanelKey }) {
                 </div>
                 <TableWrap>
                   <Table>
-                    <thead><tr><TH>ID</TH><TH>Email</TH><TH>Name</TH><TH>Role</TH><TH>Actions</TH></tr></thead>
+                    <thead><tr><TH>ID</TH><TH>Email</TH><TH>Name</TH><TH>Phone</TH><TH>Address</TH><TH>Role</TH><TH>Actions</TH></tr></thead>
                     <tbody>
                       {userTableLoading ? (
-                        <SkeletonRows cols={5} />
+                        <SkeletonRows cols={7} />
                       ) : userTable.items.length === 0 ? (
-                        <tr><TD colSpan={5}>No users found.</TD></tr>
+                        <tr><TD colSpan={7}>No users found.</TD></tr>
                       ) : userTable.items.map(u => (
                         <tr key={u.id}>
                           <TD label="ID">{u.id.slice(0, 8)}…</TD>
                           <TD label="Email">{u.email}</TD>
                           <TD card="title">{u.firstName} {u.lastName}</TD>
+                          <TD label="Phone">{u.phone || '—'}</TD>
+                          <TD label="Address">{[u.address, u.district].filter(Boolean).join(', ') || '—'}</TD>
                           <TD label="Role"><Badge variant={u.role === 'Admin' ? 'default' : 'secondary'}>{u.role}</Badge></TD>
                           <TD>
                             <div className={styles.actions}>

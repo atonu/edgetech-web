@@ -65,8 +65,6 @@ interface CartState {
   count: () => number;
 }
 
-const packageUnitCount = (p: CartPackage) => p.items.reduce((sum, i) => sum + i.quantity, 0) * p.quantity;
-
 // On phones the drawer covers the whole screen, so adding an item only shows the toast.
 
 export const useCartStore = create<CartState>()(
@@ -172,7 +170,8 @@ export const useCartStore = create<CartState>()(
         get().packages.reduce((sum, p) => sum + p.packagePrice * p.quantity, 0),
       count: () =>
         get().items.reduce((sum, i) => sum + i.quantity, 0) +
-        get().packages.reduce((sum, p) => sum + packageUnitCount(p), 0),
+        // A package counts as one item (per package bought), not as its products.
+        get().packages.reduce((sum, p) => sum + p.quantity, 0),
     }),
     { name: 'et-cart', partialize: (s) => ({ items: s.items, packages: s.packages }) }
   )

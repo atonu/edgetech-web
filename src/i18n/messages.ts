@@ -90,7 +90,8 @@ const en = {
     failed: 'We could not place your order. Please try again, or call +880 1329-661250.',
   },
   retry: {
-    titles: { failed: 'Payment failed', cancelled: 'Payment cancelled', unverified: 'We are checking your payment', pending: 'Payment not finished' },
+    titles: { failed: 'Payment failed', cancelled: 'Payment cancelled', unverified: 'We are checking your payment', pending: 'Payment not finished', cod: 'Pay online' },
+    cashBody: 'This order is set to cash on delivery. You can pay for it online now instead. If you do not, it stays cash on delivery.',
     failedBody: 'Your order is saved. You can pay again or switch to cash on delivery.',
     unverifiedBody: 'We could not confirm this payment yet. If money was taken from your account, do not pay again. Check again in a minute, or contact us with the order number.',
     checkAgain: 'Check again',
@@ -216,7 +217,8 @@ const bn: Messages = {
     failed: 'অর্ডার করা যায়নি। আবার চেষ্টা করুন, অথবা +880 1329-661250 নম্বরে কল করুন।',
   },
   retry: {
-    titles: { failed: 'পেমেন্ট হয়নি', cancelled: 'পেমেন্ট বাতিল হয়েছে', unverified: 'আপনার পেমেন্ট যাচাই করা হচ্ছে', pending: 'পেমেন্ট শেষ হয়নি' },
+    titles: { failed: 'পেমেন্ট হয়নি', cancelled: 'পেমেন্ট বাতিল হয়েছে', unverified: 'আপনার পেমেন্ট যাচাই করা হচ্ছে', pending: 'পেমেন্ট শেষ হয়নি', cod: 'অনলাইনে পেমেন্ট করুন' },
+    cashBody: 'এই অর্ডারটি ক্যাশ অন ডেলিভারিতে আছে। চাইলে এখনই অনলাইনে পেমেন্ট করতে পারেন। না করলে এটি ক্যাশ অন ডেলিভারিতেই থাকবে।',
     failedBody: 'আপনার অর্ডারটি সেভ করা আছে। আবার পেমেন্ট করতে পারেন, অথবা ক্যাশ অন ডেলিভারি নিতে পারেন।',
     unverifiedBody: 'পেমেন্টটি এখনো নিশ্চিত করা যায়নি। আপনার টাকা কেটে নেওয়া হলে আবার পেমেন্ট করবেন না। এক মিনিট পরে আবার দেখুন, অথবা অর্ডার নম্বর দিয়ে আমাদের সাথে যোগাযোগ করুন।',
     checkAgain: 'আবার দেখুন',

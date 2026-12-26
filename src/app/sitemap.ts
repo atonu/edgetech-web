@@ -7,7 +7,7 @@ import { fetchApi } from '@/lib/server/fetchApi';
 // Built on request: the API cannot be reached while the Docker image is being built.
 export const dynamic = 'force-dynamic';
 
-const STATIC_PATHS = ['/', '/products', '/packages', '/services', '/package-builder', '/about', '/contact', '/terms', '/privacy', '/refund-policy'];
+const STATIC_PATHS = ['/', '/products', '/packages', '/services', '/package-builder', '/about', '/contact', '/terms', '/privacy', '/refund-policy', '/track-order'];
 
 async function allProducts(): Promise<ProductListDto[]> {
   const items: ProductListDto[] = [];

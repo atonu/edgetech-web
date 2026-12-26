@@ -12,6 +12,12 @@ import styles from './OrderDetailPanel.module.css';
  * showAdminNote shows the internal admin note (admin only).
  * showSide shows the customer, delivery, payment and notes cards (My Account shows products only).
  */
+/** "Cash on Delivery", "bKash", "Card" or "EMI". */
+export function paymentMethodName(method: string | null | undefined) {
+  const names: Record<string, string> = { cod: 'Cash on Delivery', bkash: 'bKash', card: 'Card', emi: 'EMI' };
+  return method ? names[method.toLowerCase()] ?? method : '—';
+}
+
 export default function OrderDetailPanel({ order, showAdminNote = true, showSide = true }: { order: OrderDto; showAdminNote?: boolean; showSide?: boolean }) {
   const tr = useTr();
   const isEmi = order.isEmi || order.paymentMethod?.toLowerCase() === 'emi';
@@ -146,6 +152,13 @@ export default function OrderDetailPanel({ order, showAdminNote = true, showSide
             <div className={styles.detailWarn}>
               Order line subtotal does not match the recorded order total. A price may have
               changed after this order was placed.
+            </div>
+          )}
+          {/* My Account has no payment card, so the method is shown here. */}
+          {!showSide && (
+            <div className={styles.detailKv} style={{ marginTop: 16 }}>
+              <span>{tr('Payment method')}</span>
+              <strong>{tr(paymentMethodName(order.paymentMethod))}</strong>
             </div>
           )}
         </div>

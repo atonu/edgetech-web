@@ -146,3 +146,17 @@
   .authCard { padding: 28px 20px; }
   .nameRow { grid-template-columns: 1fr; }
 }
+
+/* Sign-up: the optional delivery address, set apart from the required fields. */
+.optionalGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 14px 0 0;
+  border: none;
+  border-top: 1px solid var(--color-glass-border);
+}
+.optionalGroup legend { padding: 0; margin-bottom: 2px; font-size: 0.9rem; font-weight: 700; color: var(--color-text); }
+.optionalHint { margin: 0; font-size: 0.78rem; color: var(--color-text-muted); }
+.optionalGroup textarea { resize: vertical; min-height: 64px; }

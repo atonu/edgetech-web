@@ -20,15 +20,17 @@ interface Props {
   onEmiChange: (plan: EmiPlan) => void;
   /** Order total, for the monthly amount. */
   total: number;
+  /** Online methods only: paying for a cash on delivery order. */
+  hideCash?: boolean;
 }
 
 /** Payment choices, shared by the checkout and the "pay again" page. */
-export default function PaymentMethods({ value, onChange, emi, onEmiChange, total }: Props) {
+export default function PaymentMethods({ value, onChange, emi, onEmiChange, total, hideCash }: Props) {
   const locale = useLocale();
   const t = useT().checkout;
   return (
     <div role="radiogroup" aria-label={t.payment} className={styles.options}>
-      {METHODS.map(method => (
+      {METHODS.filter(method => !hideCash || method !== 'cod').map(method => (
         <div key={method} className={`${styles.option} ${value === method ? styles.optionActive : ''}`}>
           <label className={styles.optionLabel}>
             <input type="radio" name="payment" value={method} checked={value === method} onChange={() => onChange(method)} />
